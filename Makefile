@@ -10,7 +10,8 @@ TAGS ?=
 GOLANGCI_LINT_VERSION := v2.15.0
 
 # GOLDEN_PKGS are the packages whose tests rewrite their golden files under
-# -update.
+# -update. They run one package at a time (-p 1): the export tests read the
+# snapshot package's golden estate, so a parallel run can read it half-written.
 GOLDEN_PKGS := ./internal/snapshot ./internal/ingest ./internal/export ./internal/query
 
 .PHONY: help build test vet lint fmt fast golden schemas spike
@@ -42,7 +43,7 @@ fast: ## Every fast check: formatting, vet, names, licences, workflows
 	actionlint
 
 golden: ## Rewrite the golden files (go test -update), then review the diff
-	CGO_ENABLED=1 go test -count=1 $(GOLDEN_PKGS) -update
+	CGO_ENABLED=1 go test -p 1 -count=1 $(GOLDEN_PKGS) -update
 	@git status --short -- '*/testdata/*'
 
 schemas: ## Check every schema is registered, compiles and validates what the code writes

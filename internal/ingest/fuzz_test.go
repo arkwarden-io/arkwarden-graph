@@ -86,6 +86,17 @@ func plantInto(v any) {
 // validate, and no planted secret, and no hash key, may be in anything they
 // return. A document the reader refuses is skipped.
 func FuzzStateIngest(f *testing.F) {
+	// Every state the tests read is a seed, so the fuzzer starts from real
+	// shapes (modules, remote states, data sources) and not only from the
+	// small files under testdata/fuzz.
+	states, _ := filepath.Glob(filepath.Join("testdata", "states", "*.tfstate"))
+	for _, path := range states {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(raw)
+	}
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		// A state is read whole by the reader; keep the fuzzer to the
 		// small documents where the interesting shapes are.

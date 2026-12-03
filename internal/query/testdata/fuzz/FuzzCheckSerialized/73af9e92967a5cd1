@@ -1,0 +1,2 @@
+go test fuzz v1
+string("{\"00000\":false,\"statements\":[{\"node\":{\"0000\":\"00000000000\",\"000000000\":[],\"cte_map\":{\"table_name\":\"\"}}}]}")

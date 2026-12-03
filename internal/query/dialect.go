@@ -226,11 +226,19 @@ func (w *walker) walkCTEMap(cm any) (pushed []string, err error) {
 			return nil, reject("a WITH clause is not readable")
 		}
 	}
+	// The map and its entries are nodes like any other: a name they hold
+	// (a table name above all) is checked, not just walked past.
+	if err := w.checkNode(m); err != nil {
+		return nil, err
+	}
 	for _, e := range entries {
 		em, ok := e.(map[string]any)
 		name := strings.ToLower(str(em["key"]))
 		if !ok || name == "" {
 			return pushed, reject("a WITH clause has an entry with no name")
+		}
+		if err := w.checkNode(em); err != nil {
+			return pushed, err
 		}
 		recursive := false
 		if val, ok := em["value"].(map[string]any); ok {
@@ -242,8 +250,14 @@ func (w *walker) walkCTEMap(cm any) (pushed []string, err error) {
 			w.push(name)
 			pushed = append(pushed, name)
 		}
-		if err := w.walk(em["value"]); err != nil {
-			return pushed, err
+		// Every member of the entry is walked, not only its value.
+		for k, c := range em {
+			if k == "key" {
+				continue
+			}
+			if err := w.walk(c); err != nil {
+				return pushed, err
+			}
 		}
 		if !recursive {
 			w.push(name)
@@ -322,6 +336,9 @@ func (w *walker) checkNode(t map[string]any) error {
 	switch ty {
 	case "BASE_TABLE":
 		name := strings.ToLower(str(t["table_name"]))
+		if name == "" {
+			return reject("a table reference has no table name")
+		}
 		if str(t["catalog_name"]) != "" || str(t["schema_name"]) != "" {
 			return reject("qualified table %s.%s.%s is not allowed", str(t["catalog_name"]), str(t["schema_name"]), name)
 		}

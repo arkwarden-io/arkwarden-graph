@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package schemas embeds the JSON Schemas (Apache-2.0) of the documents
-// infra-ontology writes, so the command and its tests validate against the
+// arkwarden-graph writes, so the command and its tests validate against the
 // files published in this directory and not against a copy.
 package schemas
 

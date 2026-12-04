@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )

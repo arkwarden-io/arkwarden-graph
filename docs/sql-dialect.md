@@ -1,6 +1,6 @@
 # SQL dialect
 
-`infra-ontology/sql/v1` is the SQL that `infra-ontology query`, `verify --answer` and the MCP `query` tool accept: one read-only `SELECT` over a snapshot, checked against an allow-list and run under caps. This page is the short version of what it allows and refuses. [query.md](query.md) has the full lists, how the session is locked and how an answer is cited.
+`arkwarden-graph/sql/v1` is the SQL that `arkwarden-graph query`, `verify --answer` and the MCP `query` tool accept: one read-only `SELECT` over a snapshot, checked against an allow-list and run under caps. This page is the short version of what it allows and refuses. [query.md](query.md) has the full lists, how the session is locked and how an answer is cited.
 
 ## The rule
 
@@ -39,8 +39,8 @@ An allow-list means anything not named is refused until someone reviews it. The 
 A refusal says what was refused and why, and the command exits 1 (a bad flag is 2):
 
 ```text
-$ infra-ontology query "$SNAP" --sql "SELECT getenv('HOME')"
-infra-ontology query: statement rejected by the read-only dialect: function getenv() is not allowed
+$ arkwarden-graph query "$SNAP" --sql "SELECT getenv('HOME')"
+arkwarden-graph query: statement rejected by the read-only dialect: function getenv() is not allowed
 ```
 
 ## Caps

@@ -16,7 +16,7 @@ import (
 
 var estate = filepath.Join("..", "..", "internal", "snapshot", "testdata", "golden", "estate")
 
-const estateID = "99688f074a1df1b1d4191ef98054e274628382e85aee41c72f8fa9257ed83401"
+const estateID = "ea76ef62542f2c71df3fc82144d1c3b0c7de414115c126e439e0671bb8c9cc6c"
 
 func runCLI(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
@@ -30,7 +30,7 @@ func TestQueryPrintsTheTableAndItsCitation(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
-	for _, want := range []string{"kind", "resource", "snapshot  " + estateID, "query     sha256:", "result    sha256:", "engine    duckdb 2.", "infra-ontology/sql/v1", "oldest source 2026-11-25T09:05:00Z", "0 failed sources"} {
+	for _, want := range []string{"kind", "resource", "snapshot  " + estateID, "query     sha256:", "result    sha256:", "engine    duckdb 2.", "arkwarden-graph/sql/v1", "oldest source 2026-11-25T09:05:00Z", "0 failed sources"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
@@ -138,7 +138,7 @@ func TestQueryJSONThenVerify(t *testing.T) {
 
 	// Without --snapshot the snapshot is looked up by its id in a folder of snapshots.
 	root := filepath.Join(dir, "snapshots")
-	if err := os.CopyFS(filepath.Join(root, "20261125T101500Z-99688f074a1d"), os.DirFS(estate)); err != nil {
+	if err := os.CopyFS(filepath.Join(root, "20261125T101500Z-ea76ef62542f"), os.DirFS(estate)); err != nil {
 		t.Fatal(err)
 	}
 	if code, _, errs := runCLI(t, "verify", "--answer", file, "--snapshots", root); code != 0 {

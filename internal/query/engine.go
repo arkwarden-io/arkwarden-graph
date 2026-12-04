@@ -17,7 +17,7 @@ import (
 
 // Dialect names the SQL dialect an answer was checked against. It changes
 // only when what a query may say changes.
-const Dialect = "infra-ontology/sql/v1"
+const Dialect = "arkwarden-graph/sql/v1"
 
 // Tables and table functions a query may read. The snapshot table has one
 // row, from the manifest.

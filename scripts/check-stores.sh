@@ -20,7 +20,7 @@ fi
 deps=$(go version -m "$1" | awk '$1 == "dep" {print $2}')
 
 for want in \
-  github.com/IgnatG/infraharvest \
+  github.com/arkwarden-io/arkwarden-import \
   github.com/aws/aws-sdk-go-v2/service/s3 \
   google.golang.org/api \
   github.com/Azure/azure-sdk-for-go/sdk/storage/azblob \

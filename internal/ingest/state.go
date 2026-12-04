@@ -1,7 +1,7 @@
 // Copyright 2026 Gabriel Ignat
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package ingest turns what infraharvest's pkg/tfstate reads from Terraform
+// Package ingest turns what Arkwarden Import's pkg/tfstate reads from Terraform
 // state into the rows of a snapshot: a node for each resource instance, data
 // source, module call and state, and the edges between them. It keeps what
 // pkg/tfstate keeps, which is the address, the type and the ID or ARN of an
@@ -10,7 +10,7 @@
 // for it, less the tags that look like secrets: no attribute value and no
 // output value.
 //
-// It also reads the documents infraharvest exports of a live estate
+// It also reads the documents Arkwarden Import exports of a live estate
 // (inventory/v1 and ocsf-inventory/v1) and joins them to the states: a
 // resource in both is one managed node, one only in an inventory has the
 // status the inventory gives it. From an inventory it keeps the same
@@ -30,9 +30,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
-	"github.com/IgnatG/infraharvest/pkg/typemap"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/typemap"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -90,7 +90,7 @@ type Options struct {
 	// HashKey, if not nil, hashes the snapshot: native IDs, ARNs and paths,
 	// names, Terraform addresses and state locations become HMAC-SHA256
 	// hashes under it (see pkg/secretscan), so that they join the same
-	// values in an infraharvest export made with the same key. It is never
+	// values in an arkwarden-import export made with the same key. It is never
 	// written.
 	HashKey []byte
 	// DropAddresses leaves the Terraform addresses (and module paths) out of
@@ -716,10 +716,10 @@ func (b *builder) readFrom() []string {
 		return []string{"Read from Terraform state only: no live inventory was read, so nothing is marked unmanaged.",
 			"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and tags (labels on Google Cloud), less the tags that look like secrets."}
 	case !b.hadStates:
-		return []string{"Read from infraharvest inventories only: no Terraform state was read, so a resource has the status its inventory gives it and none is matched to a state.",
+		return []string{"Read from Arkwarden Import inventories only: no Terraform state was read, so a resource has the status its inventory gives it and none is matched to a state.",
 			"Attribute values are never read: the only values kept from a resource are its id, ARN and tags, less the tags that look like secrets."}
 	}
-	return []string{"Read from Terraform state and infraharvest inventories: a resource in both is managed, and one only in an inventory has the status its inventory gives it (unmanaged, unless the inventory knows who manages it).",
+	return []string{"Read from Terraform state and Arkwarden Import inventories: a resource in both is managed, and one only in an inventory has the status its inventory gives it (unmanaged, unless the inventory knows who manages it).",
 		"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and its tags, less the tags that look like secrets. A resource in both has the tags of its inventory, or those of its state where the inventory has none."}
 }
 

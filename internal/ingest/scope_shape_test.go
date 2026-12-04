@@ -7,7 +7,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -64,7 +64,7 @@ func TestUnshapedAccountAndRegionAreNotWritten(t *testing.T) {
 }
 
 func TestInventoryAccountAndRegionKeepOnlyKnownShapes(t *testing.T) {
-	inv, err := ParseInventory([]byte(`{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"infraharvest","version":"0.9.0"},
+	inv, err := ParseInventory([]byte(`{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"arkwarden-import","version":"0.9.0"},
 	 "cloud":"aws","redaction":{},"resources":[
 	 {"type":"aws_s3_bucket","id":"acme-logs","account":"PLANTED-ACCOUNT-Y","region":"PLANTED-REGION-Y","status":"unmanaged","status_basis":"none"},
 	 {"type":"aws_s3_bucket","id":"acme-ok","account":"111111111111","region":"eu-west-1","status":"unmanaged","status_basis":"none"}]}`))

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -124,7 +124,7 @@ func TestInventoryFileSizeIsCapped(t *testing.T) {
 	maxInventoryBytes = 200
 	t.Cleanup(func() { maxInventoryBytes = old })
 	path := filepath.Join(t.TempDir(), "big.json")
-	if err := os.WriteFile(path, []byte(`{"schema":"infraharvest/inventory/v1","resources":[`+strings.Repeat(" ", 400)+`]}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"schema":"arkwarden-import/inventory/v1","resources":[`+strings.Repeat(" ", 400)+`]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	_, err := ReadInventory(path)

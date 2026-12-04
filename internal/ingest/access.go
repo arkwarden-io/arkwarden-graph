@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -706,7 +706,7 @@ func (b *builder) accessLimits() []string {
 	if a.files == 0 && a.failed == 0 {
 		return nil
 	}
-	s := []string{"can_read and can_write edges come only from iam-lens results read from a file: infra-ontology does not run iam-lens, read policies or call the cloud, so an edge says iam-lens judged the principal allowed on the IAM data it was given, which this snapshot does not hold and which may be older than the rest of it. can_read and can_write mean only that iam-lens classes an action the principal is allowed as Read or List (can_read), or as Write, Tagging or Permissions management (can_write): they do not say the principal can read or write the data in the resource, since those levels include metadata reads such as s3:GetBucketLocation and actions such as lambda:InvokeFunction, kms:Decrypt, sns:Publish, sqs:SendMessage and iam:PassRole. Another level of action and any sts action make no edge. A result that says its analysis was incomplete or scoped makes inferred edges with the basis iam_lens_partial, since a deny or a service control policy may be missing from it. A result with a condition makes an inferred edge, and the condition is not kept; public access (anonymous or *), a principal of another account or of an account not known, and an account principal make inferred edges too. Only the resources the snapshot holds have edges."}
+	s := []string{"can_read and can_write edges come only from iam-lens results read from a file: arkwarden-graph does not run iam-lens, read policies or call the cloud, so an edge says iam-lens judged the principal allowed on the IAM data it was given, which this snapshot does not hold and which may be older than the rest of it. can_read and can_write mean only that iam-lens classes an action the principal is allowed as Read or List (can_read), or as Write, Tagging or Permissions management (can_write): they do not say the principal can read or write the data in the resource, since those levels include metadata reads such as s3:GetBucketLocation and actions such as lambda:InvokeFunction, kms:Decrypt, sns:Publish, sqs:SendMessage and iam:PassRole. Another level of action and any sts action make no edge. A result that says its analysis was incomplete or scoped makes inferred edges with the basis iam_lens_partial, since a deny or a service control policy may be missing from it. A result with a condition makes an inferred edge, and the condition is not kept; public access (anonymous or *), a principal of another account or of an account not known, and an account principal make inferred edges too. Only the resources the snapshot holds have edges."}
 	if a.failed > 0 {
 		s = append(s, fmt.Sprintf("%d iam-lens files could not be read, or were past the size caps, and have no edges.", a.failed))
 	}

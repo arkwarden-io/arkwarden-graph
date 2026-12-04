@@ -48,7 +48,7 @@ func accessGraph(t testing.TB) (dir string, id map[string]string) {
 	edge("anon", "role", snapshot.EdgeCanAssume, snapshot.Inferred)
 	edge("other", "db", snapshot.EdgeCanRead, snapshot.Inferred)
 	s, err := snapshot.Build(tb, snapshot.BuildOptions{
-		CreatedAt: time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC), Tool: snapshot.Tool{Name: "infra-ontology", Version: "test"},
+		CreatedAt: time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC), Tool: snapshot.Tool{Name: "arkwarden-graph", Version: "test"},
 		Redaction: snapshot.Redaction{HashAlgorithm: "none"}, Limits: "A generated graph.",
 	})
 	if err != nil {

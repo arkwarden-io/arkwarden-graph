@@ -585,7 +585,7 @@ func TestReverify(t *testing.T) {
 		"snapshot":      func(a *snapshot.Answer) { a.SnapshotID = strings.Repeat("0", 64) },
 		"query hash":    func(a *snapshot.Answer) { a.QueryHash = "sha256:" + strings.Repeat("1", 64) },
 		"query":         func(a *snapshot.Answer) { a.Query = strings.Replace(a.Query, "name", "tf_type", 1) },
-		"dialect":       func(a *snapshot.Answer) { a.Dialect = "infra-ontology/sql/v9" },
+		"dialect":       func(a *snapshot.Answer) { a.Dialect = "arkwarden-graph/sql/v9" },
 		"refused query": func(a *snapshot.Answer) { a.Query = "SELECT * FROM read_csv('/etc/passwd')" },
 		"caps":          func(a *snapshot.Answer) { a.Caps.MaxRows = 60 },
 		"ordered":       func(a *snapshot.Answer) { a.Ordered = false },

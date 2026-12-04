@@ -1,9 +1,9 @@
 {
-  "schema": "infraharvest/graph/v1",
-  "run_id": "ed9b0b52-b0f5-5ae9-8b00-1b181c753aba",
+  "schema": "arkwarden-import/graph/v1",
+  "run_id": "1b2b9b49-d855-51a2-90c2-f45932897dd0",
   "generated_at": "2026-11-25T10:15:00Z",
   "tool": {
-    "name": "infra-ontology",
+    "name": "arkwarden-graph",
     "version": "dev"
   },
   "cloud": "aws",

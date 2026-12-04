@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/infra-ontology/schemas/source-v1.schema.json",
-  "title": "infra-ontology source, v1",
+  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/source-v1.schema.json",
+  "title": "arkwarden-graph source, v1",
   "description": "One row of sources.parquet, in its JSON Lines form: where a set of facts came from, and when. A source that failed or was partial is recorded, so the snapshot never silently shrinks the estate.",
   "type": "object",
   "additionalProperties": false,

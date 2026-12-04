@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 )
 
 // Raw cloud identifiers in tag values: with --hash-ids none stays readable,
@@ -114,7 +114,7 @@ func TestHashedInventoryTagValuesThatNameAnIdentifierAreHashed(t *testing.T) {
 	// An inventory that did hash its IDs left the other identifiers of its
 	// tags as they were.
 	id := secretscan.Hash(testKey, "vpc-0a1b2c3d4e5f60718")
-	doc := `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"infraharvest","version":"0.9.0"},
+	doc := `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"arkwarden-import","version":"0.9.0"},
 	 "cloud":"aws","redaction":{"ids_hashed":true},"resources":[{"type":"aws_vpc","id":"` + id + `","account":"111111111111","region":"eu-west-1",
 	 "status":"unmanaged","status_basis":"none","tags":{"vpc_id":"vpc-0abc123def4567890","team":"web","where":"s3://other-bucket/k"}}]}`
 	inv, err := ParseInventory([]byte(doc))

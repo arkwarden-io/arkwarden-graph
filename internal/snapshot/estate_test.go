@@ -65,14 +65,14 @@ func estate() Tables {
 		{SourceID: "state-prod", Kind: SourceState, Backend: "s3", Location: "s3://acme-tfstate/prod/net.tfstate", Workspace: "default",
 			Serial: serial(42), Lineage: "5c1f0a3e-0d2b-4b8e-9f47-0a1b2c3d4e5f", TerraformVersion: "1.9.8",
 			DocumentSHA256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-			CollectedAt:    "2026-11-25T09:58:00Z", Collector: "infra-ontology", CollectorVersion: "dev", Status: StatusOK},
+			CollectedAt:    "2026-11-25T09:58:00Z", Collector: "arkwarden-graph", CollectorVersion: "dev", Status: StatusOK},
 		{SourceID: "state-staging", Kind: SourceState, Backend: "s3", Location: "s3://acme-tfstate/staging/net.tfstate", Workspace: "default",
 			Serial: serial(17), Lineage: "7a2e9b1c-3f4d-4c5a-8b6e-1d2c3b4a5f60", TerraformVersion: "1.9.8",
 			DocumentSHA256: "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752",
-			CollectedAt:    "2026-11-25T09:59:00Z", Collector: "infra-ontology", CollectorVersion: "dev", Status: StatusOK},
+			CollectedAt:    "2026-11-25T09:59:00Z", Collector: "arkwarden-graph", CollectorVersion: "dev", Status: StatusOK},
 		{SourceID: "inventory-aws", Kind: SourceInventory, Backend: "file", Location: "inventory.json",
 			DocumentSHA256: "fd61a03af4f77d870fc21e05e7e80678095c92d808cfb3b5c279ee04c74aca13",
-			CollectedAt:    "2026-11-25T10:05:00+01:00", Collector: "infraharvest", CollectorVersion: "0.1.0", Status: StatusOK},
+			CollectedAt:    "2026-11-25T10:05:00+01:00", Collector: "arkwarden-import", CollectorVersion: "0.1.0", Status: StatusOK},
 	}
 
 	envs := []struct{ env, account, source string }{
@@ -126,7 +126,7 @@ func estateOptions() BuildOptions {
 	return BuildOptions{
 		CreatedAt: fixedTime,
 		Label:     "baseline",
-		Tool:      Tool{Name: "infra-ontology", Version: "dev"},
+		Tool:      Tool{Name: "arkwarden-graph", Version: "dev"},
 		Redaction: Redaction{HashAlgorithm: "none", TagKeysDropped: []string{"password", "api_key"}},
 		Limits:    "A fixture: not read from a real estate.",
 	}

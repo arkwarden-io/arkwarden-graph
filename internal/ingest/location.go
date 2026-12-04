@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 )
 
 // Backends, as the sources table names them.

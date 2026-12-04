@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/infra-ontology/schemas/answer-v1.schema.json",
-  "title": "infra-ontology answer, v1",
+  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/answer-v1.schema.json",
+  "title": "arkwarden-graph answer, v1",
   "description": "The citation record that comes with every answer: the query, the snapshot it ran against, the caps it ran under, the engine, the size and hash of the result, and the limits of the data. An answer is evidence, not a claim: a reader can re-run the query against the snapshot and compare result_hash.",
   "type": "object",
   "additionalProperties": false,
@@ -14,7 +14,7 @@
     "stored_query_hash": {"description": "sha256: and the hex SHA-256 of the stored query's file.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
     "parameters": {"description": "The values the stored query was rendered with, defaults included.", "type": "object", "additionalProperties": {"type": "string"}},
     "snapshot_id": {"description": "The snapshot_id of the snapshot the query ran against.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "dialect": {"description": "The SQL dialect, for example infra-ontology/sql/v1.", "type": "string"},
+    "dialect": {"description": "The SQL dialect, for example arkwarden-graph/sql/v1.", "type": "string"},
     "engine": {"description": "The engine and its version, for example duckdb 2.0.1.", "type": "string"},
     "caps": {
       "description": "The caps the query ran under. The time limit is not part of the answer: it decides whether an answer exists, not what it says.",

@@ -122,7 +122,7 @@ func (s *session) load(ctx context.Context, dir string, m snapshot.Manifest, o O
 	prefix, edges := "", "edges"
 	steps := []string{}
 	if o.Mode == ModeROAttach {
-		tmp, err := os.MkdirTemp("", "infra-ontology-session-")
+		tmp, err := os.MkdirTemp("", "arkwarden-graph-session-")
 		if err != nil {
 			return err
 		}

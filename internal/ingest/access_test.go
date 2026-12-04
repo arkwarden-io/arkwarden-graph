@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -740,7 +740,7 @@ func TestAccessCountsDuplicateLocationsAndScopedRuns(t *testing.T) {
 func TestAccessOfAHashedInventoryIsReportedNotCountedAsAbsent(t *testing.T) {
 	h := func(s string) string { return secretscan.Hash(testKey, s) }
 	inv := Inventory{
-		Location: "hashed.inventory.json", Schema: SchemaInventory, Tool: "infraharvest", IDsHashed: true,
+		Location: "hashed.inventory.json", Schema: SchemaInventory, Tool: "arkwarden-import", IDsHashed: true,
 		Resources: []Resource{{Cloud: "aws", Account: "111111111111", Region: "eu-west-1", Type: "aws_db_instance", ID: h("main"), CloudID: h(accessDB), Status: "unmanaged", Basis: "none"}},
 	}
 	inv.Digest = digestOf(inv)

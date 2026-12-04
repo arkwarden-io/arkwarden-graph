@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -43,11 +43,11 @@ func buildHashed(t *testing.T, key []byte, states []Read, invs []InventoryRead) 
 	return res
 }
 
-// hashInventoryFile writes what infraharvest export --hash-ids writes for the
+// hashInventoryFile writes what arkwarden-import export --hash-ids writes for the
 // inventory fixture in file: the same document with its IDs, names, addresses
 // and paths hashed under key, and the tags that give them away. With fold, the IDs of
 // Azure resources are hashed in lower case, as the states' are compared; without,
-// as infraharvest wrote them.
+// as Arkwarden Import wrote them.
 func hashInventoryFile(t *testing.T, file string, key []byte, fold bool) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "inventory", file))
@@ -226,8 +226,8 @@ func TestHashedStateIsThePlainStateHashed(t *testing.T) {
 	}
 }
 
-func TestHashedIDsMatchInfraharvestsHash(t *testing.T) {
-	// The hash of an ID is the hash infraharvest export --hash-ids writes,
+func TestHashedIDsMatchArkwardenImportsHash(t *testing.T) {
+	// The hash of an ID is the hash arkwarden-import export --hash-ids writes,
 	// which is what lets the two tools join.
 	hashed := buildHashed(t, testKey, fixtureReads(t), nil)
 	want := secretscan.Hash(testKey, "vpc-0a1b")
@@ -284,7 +284,7 @@ func TestHashedStateAndPlainInventoryJoin(t *testing.T) {
 	if got, want := joinedCount(hashed.Tables), joinedCount(plain.Tables); got != want || got == 0 {
 		t.Errorf("%d joined nodes, want %d", got, want)
 	}
-	// A tag that holds a name is hashed with it, as infraharvest does.
+	// A tag that holds a name is hashed with it, as Arkwarden Import does.
 	for _, n := range hashed.Tables.Nodes {
 		if n.TFType == "aws_vpc" && n.Tags["Name"] == "main" {
 			t.Errorf("a Name tag gives away what the name hashes: %+v", n.Tags)

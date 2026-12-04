@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
-	"github.com/IgnatG/infraharvest/pkg/typemap"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/typemap"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -59,7 +59,7 @@ func fixtureReads(t *testing.T) []Read {
 
 var opts = Options{
 	CollectedAt: time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC),
-	Collector:   "infra-ontology", CollectorVersion: "test",
+	Collector:   "arkwarden-graph", CollectorVersion: "test",
 }
 
 func build(t *testing.T, reads []Read) Result {
@@ -305,7 +305,7 @@ func TestSources(t *testing.T) {
 	net := bySource[netRoot]
 	if net.Kind != "state" || net.Backend != "s3" || net.Workspace != "default" || net.Serial == nil || *net.Serial != 17 ||
 		net.Lineage != "7a2e9b1c-3f4d-4c5a-8b6e-1d2c3b4a5f60" || net.TerraformVersion != "1.9.8" || len(net.DocumentSHA256) != 64 ||
-		net.Status != "ok" || net.CollectedAt != "2026-11-25T12:00:00Z" || net.Collector != "infra-ontology" {
+		net.Status != "ok" || net.CollectedAt != "2026-11-25T12:00:00Z" || net.Collector != "arkwarden-graph" {
 		t.Errorf("net source: %+v", net)
 	}
 	if got := bySource["tfc://acme/platform"]; got.Backend != "hcp" || got.Workspace != "platform" {
@@ -400,7 +400,7 @@ func writeFiles(t *testing.T, res Result) map[string][]byte {
 	t.Helper()
 	s, err := snapshot.Build(res.Tables, snapshot.BuildOptions{
 		CreatedAt: opts.CollectedAt, Label: "fixture", Limits: res.Limits,
-		Tool: snapshot.Tool{Name: "infra-ontology", Version: "test"},
+		Tool: snapshot.Tool{Name: "arkwarden-graph", Version: "test"},
 	})
 	if err != nil {
 		t.Fatal(err)

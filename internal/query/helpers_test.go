@@ -59,7 +59,7 @@ func graph(t testing.TB, n int) (dir string, edges [][2]string, ids []string) {
 		link(i*5+1, i+2) // and more
 	}
 	s, err := snapshot.Build(tb, snapshot.BuildOptions{
-		CreatedAt: time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC), Tool: snapshot.Tool{Name: "infra-ontology", Version: "test"},
+		CreatedAt: time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC), Tool: snapshot.Tool{Name: "arkwarden-graph", Version: "test"},
 		Redaction: snapshot.Redaction{HashAlgorithm: "none"}, Limits: "A generated graph.",
 	})
 	if err != nil {

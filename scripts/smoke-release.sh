@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 
 got=$("$bin" version)
 echo "$got"
-if [ -n "$want" ] && [ "$got" != "infra-ontology $want" ]; then
+if [ -n "$want" ] && [ "$got" != "arkwarden-graph $want" ]; then
   echo "smoke: expected version $want" >&2
   exit 1
 fi

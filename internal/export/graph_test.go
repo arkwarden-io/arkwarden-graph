@@ -32,7 +32,7 @@ const (
 	goldenFile = "testdata/estate.graph.json"
 )
 
-var tool = snapshot.Tool{Name: "infra-ontology", Version: "dev"}
+var tool = snapshot.Tool{Name: "arkwarden-graph", Version: "dev"}
 
 func loadEstate(t *testing.T) *snapshot.Loaded {
 	t.Helper()
@@ -57,7 +57,7 @@ func exportJSON(t *testing.T, l *snapshot.Loaded, opts export.Options) ([]byte, 
 	return raw, res
 }
 
-// schema compiles the graph/v1 schema infraharvest publishes, vendored
+// schema compiles the graph/v1 schema Arkwarden Import publishes, vendored
 // unchanged in testdata (see testdata/NOTICE).
 func schema(t *testing.T) *jsonschema.Schema {
 	t.Helper()
@@ -89,7 +89,7 @@ func schema(t *testing.T) *jsonschema.Schema {
 }
 
 // valid checks a document against the schema, and against what a schema
-// cannot say and Terragram's reader checks: every edge and parent is an index
+// cannot say and Arkwarden Diagram's reader checks: every edge and parent is an index
 // of a node, and a parent is a module call.
 func valid(t *testing.T, raw []byte) {
 	t.Helper()
@@ -140,7 +140,7 @@ func TestEstateExportValidatesAndMatchesTheGolden(t *testing.T) {
 		t.Errorf("the export differs from %s; review the change and rewrite it with -update\n%s", goldenFile, raw)
 	}
 	g := res.Graph
-	if g.Cloud != "aws" || g.Schema != "infraharvest/graph/v1" || g.GeneratedAt != "2026-11-25T10:15:00Z" {
+	if g.Cloud != "aws" || g.Schema != "arkwarden-import/graph/v1" || g.GeneratedAt != "2026-11-25T10:15:00Z" {
 		t.Errorf("root fields: %s %s %s", g.Cloud, g.Schema, g.GeneratedAt)
 	}
 }

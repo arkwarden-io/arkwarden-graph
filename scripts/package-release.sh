@@ -8,8 +8,8 @@
 #
 # <bindir> holds one folder per build, named bin-<os>-<arch> for a binary with
 # the query engine and bin-<os>-<arch>-noquery for one without, each holding
-# the `infra-ontology` binary (`infra-ontology.exe` on Windows). The archives
-# are named infra-ontology_<version>_<os>_<arch>[_noquery].tar.gz (.zip on
+# the `arkwarden-graph` binary (`arkwarden-graph.exe` on Windows). The archives
+# are named arkwarden-graph_<version>_<os>_<arch>[_noquery].tar.gz (.zip on
 # Windows). The files are sorted and carry the commit's timestamp, so the same
 # binaries always give the same archives.
 #
@@ -54,10 +54,10 @@ for dir in "$bindir"/bin-*; do
   esac
   goos=${rest%%-*}
   goarch=${rest#*-}
-  base="infra-ontology_${version}_${goos}_${goarch}${variant}"
+  base="arkwarden-graph_${version}_${goos}_${goarch}${variant}"
 
-  bin=infra-ontology
-  [ "$goos" = windows ] && bin=infra-ontology.exe
+  bin=arkwarden-graph
+  [ "$goos" = windows ] && bin=arkwarden-graph.exe
   if [ ! -f "$dir/$bin" ]; then
     echo "package-release: $name has no $bin" >&2
     exit 1
@@ -84,7 +84,7 @@ if [ "$count" -eq 0 ]; then
   exit 1
 fi
 
-sums="infra-ontology_${version}_SHA256SUMS"
+sums="arkwarden-graph_${version}_SHA256SUMS"
 (cd "$outdir" && find . -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' \) -printf '%f\n' | LC_ALL=C sort | xargs sha256sum >"$sums")
 echo "$count archives, checksums in $sums"
 cat "$outdir/$sums"

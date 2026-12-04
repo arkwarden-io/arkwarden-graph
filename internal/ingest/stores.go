@@ -6,7 +6,7 @@ package ingest
 import (
 	"strings"
 
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 )
 
 // stores are the object stores this build links. Each store is in a file of

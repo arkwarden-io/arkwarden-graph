@@ -1,10 +1,10 @@
 // Copyright 2026 Gabriel Ignat
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Command infra-ontology builds a read-only, cited snapshot of a cloud estate
+// Command arkwarden-graph builds a read-only, cited snapshot of a cloud estate
 // and its Terraform state. It reads Terraform state into a snapshot (from files
 // and, in a build that links the stores, from S3, Cloud Storage, Blob Storage
-// and HCP Terraform) and the inventories infraharvest exports of a live estate,
+// and HCP Terraform) and the inventories Arkwarden Import exports of a live estate,
 // verifies a snapshot, compares two, answers read-only SQL over one and writes
 // one as a graph/v1 document.
 package main
@@ -26,7 +26,7 @@ const (
 	exitVerifyFailed = 4 // a snapshot or an answer did not verify
 )
 
-const usage = `usage: infra-ontology <command> [flags]
+const usage = `usage: arkwarden-graph <command> [flags]
 
 commands:
   snapshot verify [--json] <dir>      check a snapshot folder against its manifest, and its
@@ -51,18 +51,18 @@ commands:
                                       inventory, blast_radius, query, snapshot_info
                                       (the signature flags of verify check its signature)
   export graph [-o FILE] [--cloud NAME] <dir>
-                                      write a snapshot as an infraharvest graph/v1 document
-                                      (lossy) that Terragram can draw
+                                      write a snapshot as an Arkwarden Import graph/v1 document
+                                      (lossy) that Arkwarden Diagram can draw
   snapshot build --state LOCATION [--state LOCATION ...] [--inventory FILE ...] [--out DIR] [--label TEXT]
                                       read Terraform state into a snapshot: a path, s3://bucket/prefix,
                                       gs://bucket/prefix, azblob://account/container/prefix or
                                       hcp://organization/workspace; --inventory adds what is live,
-                                      from an infraharvest inventory/v1 or ocsf-inventory/v1 export
+                                      from an Arkwarden Import inventory/v1 or ocsf-inventory/v1 export
                                       (--drop-tag KEY, --drop-tags: tags to leave out)
                                       (--iam-lens FILE: iam-lens who-can results, wrapped with their resource, add
                                       can_read and can_write edges)
                                       (--hash-ids [--hash-key-file FILE]: hash IDs, names, addresses and
-                                      locations with HMAC-SHA256; the key is INFRA_ONTOLOGY_KEY or the file)
+                                      locations with HMAC-SHA256; the key is ARKWARDEN_GRAPH_KEY or the file)
                                       (--drop-addresses: leave Terraform addresses, module paths and names out of the nodes)
   snapshot build --from-json FILE     build a snapshot from a JSON file (for tests and development)
   version                             print the version
@@ -78,7 +78,7 @@ func main() {
 // run executes the command line and returns the process's exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] == "version" || args[0] == "--version" {
-		fmt.Fprintf(stdout, "infra-ontology %s\n", version.Version)
+		fmt.Fprintf(stdout, "arkwarden-graph %s\n", version.Version)
 		return exitOK
 	}
 	switch args[0] {
@@ -98,13 +98,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, usage)
 		return exitOK
 	}
-	fmt.Fprintf(stderr, "infra-ontology: unknown command %q\n\n%s", args[0], usage)
+	fmt.Fprintf(stderr, "arkwarden-graph: unknown command %q\n\n%s", args[0], usage)
 	return exitUsage
 }
 
 func runSnapshot(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprint(stderr, "infra-ontology snapshot: say what to do: verify, sign or build\n\n"+usage)
+		fmt.Fprint(stderr, "arkwarden-graph snapshot: say what to do: verify, sign or build\n\n"+usage)
 		return exitUsage
 	}
 	switch args[0] {
@@ -115,6 +115,6 @@ func runSnapshot(args []string, stdout, stderr io.Writer) int {
 	case "sign":
 		return runSign(args[1:], stdout, stderr)
 	}
-	fmt.Fprintf(stderr, "infra-ontology snapshot: unknown subcommand %q\n\n%s", args[0], usage)
+	fmt.Fprintf(stderr, "arkwarden-graph snapshot: unknown subcommand %q\n\n%s", args[0], usage)
 	return exitUsage
 }

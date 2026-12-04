@@ -3,11 +3,11 @@
 A snapshot already proves it is whole: the manifest holds the SHA-256 of every table, and the snapshot id is the hash of the manifest, so `snapshot verify` catches a changed byte anywhere. It cannot say who made the snapshot. A signature does: `snapshot sign` writes `manifest.sig.json`, a [Sigstore bundle](https://docs.sigstore.dev/about/bundle/) over `manifest.json`, and `verify` checks it against a key or an identity you trust. You sign; the tool never holds a key and never calls home.
 
 ```sh
-infra-ontology snapshot sign --key cosign.key <snapshot-dir>          # with a private key file
-infra-ontology snapshot sign --keyless <snapshot-dir>                 # in a GitHub Actions job
+arkwarden-graph snapshot sign --key cosign.key <snapshot-dir>          # with a private key file
+arkwarden-graph snapshot sign --keyless <snapshot-dir>                 # in a GitHub Actions job
 
-infra-ontology snapshot verify --key cosign.pub <snapshot-dir>        # offline
-infra-ontology snapshot verify <snapshot-dir> \
+arkwarden-graph snapshot verify --key cosign.pub <snapshot-dir>        # offline
+arkwarden-graph snapshot verify <snapshot-dir> \
   --certificate-identity https://github.com/acme/infra/.github/workflows/snapshot.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -32,7 +32,7 @@ The bundle is a standard Sigstore message-signature bundle (`application/vnd.dev
 ```sh
 openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out signing.key
 openssl pkey -in signing.key -pubout -out signing.pub
-infra-ontology snapshot sign --key signing.key <snapshot-dir>
+arkwarden-graph snapshot sign --key signing.key <snapshot-dir>
 ```
 
 Each key type is signed the way `cosign verify-blob` checks it: ECDSA over the SHA-256 (P-256), SHA-384 (P-384) or SHA-512 (P-521) digest, RSA with PKCS #1 v1.5 over SHA-256, and Ed25519 over the manifest itself (the bundle still records the manifest's SHA-256 digest). A key of another size or type is refused, and nothing is written.
@@ -51,8 +51,8 @@ permissions:
   contents: read
   id-token: write
 steps:
-  - run: infra-ontology snapshot build --state s3://bucket/prefix --out snapshots
-  - run: infra-ontology snapshot sign --keyless snapshots/*/
+  - run: arkwarden-graph snapshot build --state s3://bucket/prefix --out snapshots
+  - run: arkwarden-graph snapshot sign --keyless snapshots/*/
 ```
 
 Keyless signing needs the network: it fetches the Sigstore signing configuration and trusted root over TUF (cached under `~/.sigstore`), then calls Fulcio, Rekor and the timestamp authority the configuration names. It is the only command that opens a connection other than to a backend you name, and it does so only when you pass `--keyless`. Only the public-good instance is supported.

@@ -15,8 +15,8 @@ func TestRunPrintsTheVersion(t *testing.T) {
 		if code := run(args, &stdout, &stderr); code != 0 {
 			t.Fatalf("run(%q) = %d, want 0 (stderr: %s)", args, code, stderr.String())
 		}
-		if got := stdout.String(); !strings.HasPrefix(got, "infra-ontology ") || !strings.HasSuffix(got, "\n") {
-			t.Errorf("run(%q) printed %q, want \"infra-ontology <version>\"", args, got)
+		if got := stdout.String(); !strings.HasPrefix(got, "arkwarden-graph ") || !strings.HasSuffix(got, "\n") {
+			t.Errorf("run(%q) printed %q, want \"arkwarden-graph <version>\"", args, got)
 		}
 	}
 }

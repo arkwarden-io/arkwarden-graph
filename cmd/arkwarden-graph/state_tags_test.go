@@ -50,15 +50,15 @@ func TestPlantedSecretsInStateTagsNeverReachAnOutputFile(t *testing.T) {
 		return p
 	}
 	path, otherPath := write("tags.tfstate", state), write("other.tfstate", other)
-	invV1 := write("aws.inventory.json", `{"schema":"infraharvest/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
-	 "tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],"resources":[
+	invV1 := write("aws.inventory.json", `{"schema":"arkwarden-import/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
+	 "tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],"resources":[
 	 {"type":"aws_instance","id":"i-0f00aa11","account":"111111111111","region":"eu-west-1","status":"managed","status_basis":"state",
 	  "tags":{"env":"live","owner":"platform","leak":"`+invPassword+`"}},
 	 {"type":"aws_s3_bucket","id":"acme-ws-bucket","account":"111111111111","status":"managed","status_basis":"state",
 	  "tags":{"modref":"plantedmod","keyref":"plantkey","tf":"ws","env2":"stage"}}]}`)
-	invOCSF := write("aws.ocsf-inventory.json", `{"schema":"infraharvest/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b45","ocsf_version":"1.9.0",
+	invOCSF := write("aws.ocsf-inventory.json", `{"schema":"arkwarden-import/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b45","ocsf_version":"1.9.0",
 	 "redaction":{"tag_keys_dropped":[],"ids_hashed":false,"hash_alg":"hmac-sha256","addresses_dropped":false},
-	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"infraharvest","version":"0.9.0"}},
+	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"arkwarden-import","version":"0.9.0"}},
 	  "cloud":{"provider":"AWS","account":{"uid":"111111111111"},"region":"eu-west-1"},
 	  "resources":[{"type":"aws_sqs_queue","uid":"`+queueARN+`","uid_alt":"`+queueURL+`","labels":["status:managed","status_basis:state"],
 	   "tags":[{"name":"queue_arn","value":"`+queueARN+`"},{"name":"stage","value":"blue"}]}]}]}`)

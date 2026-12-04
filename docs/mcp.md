@@ -1,9 +1,9 @@
 # MCP server
 
-`infra-ontology serve-mcp` serves one snapshot to coding agents over the [Model Context Protocol](https://modelcontextprotocol.io), on standard input and output. The agent asks what a snapshot holds and what depends on what, and every answer carries its query, its snapshot and what the data cannot tell you.
+`arkwarden-graph serve-mcp` serves one snapshot to coding agents over the [Model Context Protocol](https://modelcontextprotocol.io), on standard input and output. The agent asks what a snapshot holds and what depends on what, and every answer carries its query, its snapshot and what the data cannot tell you.
 
 ```sh
-infra-ontology serve-mcp <snapshot-dir> [--tools inventory,blast_radius,query,snapshot_info] [--audit-log FILE] [--memory 512MB]
+arkwarden-graph serve-mcp <snapshot-dir> [--tools inventory,blast_radius,query,snapshot_info] [--audit-log FILE] [--memory 512MB]
                           [--key PUBKEY | --certificate-identity ID --certificate-oidc-issuer ISSUER] [--trusted-root FILE] [--require-signature]
 ```
 
@@ -27,7 +27,7 @@ All four are annotated read-only, idempotent, not destructive and closed-world. 
 | --- | --- | --- |
 | `inventory` | `type` (Terraform or inventory type), `account`, `environment`, `module` (that path and the modules in it), `address_prefix`, `limit` (1 to 1000, default 100), `offset` | A page of nodes in a fixed order, and `next_offset` when more follow. It runs the stored query `inventory` |
 | `blast_radius` | `target` (a node id, Terraform address, ARN or path, or cloud id), `max_depth` (1 to 10, default 5), `limit` (1 to 1000, default 200), `include_access` (default false) | `status`: `resolved`, `ambiguous` or `not_found`; the `targets`; the `dependents` with their depth, the `edge_kind` that reached each and its `confidence` (the weakest along the path); counts by type and by account; the depth reached. It follows dependency edges (`depends_on`, `contained_in`, `defined_in`, `reads_state_of`) only: `include_access` also follows `can_assume`, `can_read` and `can_write`, which say who may reach a node, are mostly inferred, and do not mean it breaks if the target does. It runs the stored query `blast`. A target that matches several nodes (the same address in two accounts) returns them as candidates with no dependents: call again with a node id |
-| `query` | `sql`, or `stored` and `params`; `limit` (1 to 1000, default 100) | The rows of one read-only query, under the same dialect check and caps as `infra-ontology query` |
+| `query` | `sql`, or `stored` and `params`; `limit` (1 to 1000, default 100) | The rows of one read-only query, under the same dialect check and caps as `arkwarden-graph query` |
 | `snapshot_info` | none | The snapshot's id, label, parent, age, status, signature status, tables, sources, coverage, failed sources, redaction and limits; the stored queries and their parameters; the caps and the tools that are on |
 
 The citation of `blast_radius` shows a row cap one above `limit`: the target's own row is counted. A bad argument (a limit out of range, an empty target, a query the dialect refuses) is an error result with the reason, so the agent can correct it. The result is capped at 256 KiB of JSON and the time at 10 seconds; a cap that cuts a result says so in `answer.truncated` and `answer.truncated_by`.
@@ -43,7 +43,7 @@ The citation of `blast_radius` shows a row cap one above `limit`: the target's o
 Each tool call appends one JSON line to the file given by `--audit-log`, or to standard error if there is none. The file is created with mode 0600 and only ever appended to.
 
 ```json
-{"time":"2026-11-25T14:03:11.482913Z","tool":"query","client":"claude-code","snapshot_id":"99688f074a1d...","args_hash":"sha256:...","query_hash":"sha256:...","row_count":12,"truncated":false,"outcome":"ok","duration_ms":9}
+{"time":"2026-11-25T14:03:11.482913Z","tool":"query","client":"claude-code","snapshot_id":"ea76ef62542f...","args_hash":"sha256:...","query_hash":"sha256:...","row_count":12,"truncated":false,"outcome":"ok","duration_ms":9}
 ```
 
 | Field | Meaning |
@@ -69,7 +69,7 @@ Use an absolute path to the snapshot. Each snippet serves it with every tool on 
 **Claude Code**, from the project folder:
 
 ```sh
-claude mcp add infra-ontology -- infra-ontology serve-mcp /abs/path/.infra-ontology/snapshots/<snapshot> --audit-log /abs/path/audit.jsonl
+claude mcp add arkwarden-graph -- arkwarden-graph serve-mcp /abs/path/.arkwarden-graph/snapshots/<snapshot> --audit-log /abs/path/audit.jsonl
 ```
 
 or in `.mcp.json` at the project root:
@@ -77,9 +77,9 @@ or in `.mcp.json` at the project root:
 ```json
 {
   "mcpServers": {
-    "infra-ontology": {
-      "command": "infra-ontology",
-      "args": ["serve-mcp", "/abs/path/.infra-ontology/snapshots/<snapshot>", "--audit-log", "/abs/path/audit.jsonl"]
+    "arkwarden-graph": {
+      "command": "arkwarden-graph",
+      "args": ["serve-mcp", "/abs/path/.arkwarden-graph/snapshots/<snapshot>", "--audit-log", "/abs/path/audit.jsonl"]
     }
   }
 }
@@ -90,10 +90,10 @@ or in `.mcp.json` at the project root:
 ```json
 {
   "servers": {
-    "infra-ontology": {
+    "arkwarden-graph": {
       "type": "stdio",
-      "command": "infra-ontology",
-      "args": ["serve-mcp", "/abs/path/.infra-ontology/snapshots/<snapshot>", "--audit-log", "/abs/path/audit.jsonl"]
+      "command": "arkwarden-graph",
+      "args": ["serve-mcp", "/abs/path/.arkwarden-graph/snapshots/<snapshot>", "--audit-log", "/abs/path/audit.jsonl"]
     }
   }
 }
@@ -104,15 +104,15 @@ or in `.mcp.json` at the project root:
 ```json
 {
   "mcpServers": {
-    "infra-ontology": {
-      "command": "infra-ontology",
-      "args": ["serve-mcp", "/abs/path/.infra-ontology/snapshots/<snapshot>", "--audit-log", "/abs/path/audit.jsonl"]
+    "arkwarden-graph": {
+      "command": "arkwarden-graph",
+      "args": ["serve-mcp", "/abs/path/.arkwarden-graph/snapshots/<snapshot>", "--audit-log", "/abs/path/audit.jsonl"]
     }
   }
 }
 ```
 
-Add `"--tools", "inventory,blast_radius"` to the arguments to keep the agent to the two fixed questions. If `infra-ontology` is not on the client's `PATH`, give the full path to the binary as `command`.
+Add `"--tools", "inventory,blast_radius"` to the arguments to keep the agent to the two fixed questions. If `arkwarden-graph` is not on the client's `PATH`, give the full path to the binary as `command`.
 
 ## For the agent
 

@@ -13,7 +13,7 @@ Thank you for helping. The project is at its very start, so this page is short: 
 
 ## Contributor License Agreement
 
-Contributions are accepted under the [Contributor License Agreement](CLA.md). infra-ontology is AGPL-3.0-only with a commercial licence offered alongside it, and that only works if every contribution can be relicensed, which is the right the CLA grants.
+Contributions are accepted under the [Contributor License Agreement](CLA.md). Arkwarden Graph is AGPL-3.0-only with a commercial licence offered alongside it, and that only works if every contribution can be relicensed, which is the right the CLA grants.
 
 The `cla` workflow asks on your first pull request: comment
 
@@ -43,7 +43,7 @@ The query engine links DuckDB through cgo, so a change can pass `go test -tags n
 make spike
 ```
 
-It builds `./infra-ontology` with `CGO_ENABLED=1`, runs `go test ./internal/query/...`, and lists the shared libraries the binary links. On Linux that list goes through `scripts/check-ldd.sh`, which fails if a library is missing or not one it expects (libstdc++, libgcc_s and glibc). On other systems it prints `otool -L`.
+It builds `./arkwarden-graph` with `CGO_ENABLED=1`, runs `go test ./internal/query/...`, and lists the shared libraries the binary links. On Linux that list goes through `scripts/check-ldd.sh`, which fails if a library is missing or not one it expects (libstdc++, libgcc_s and glibc). On other systems it prints `otool -L`.
 
 CI runs the same check across a matrix. In `.github/workflows/test.yml`, the `test` job runs on `ubuntu-latest`, `ubuntu-24.04-arm` and `macos-latest` with `CGO_ENABLED=1`: it builds, vets, runs `go test -race ./...` and, on Linux, runs `scripts/check-ldd.sh`. The `noduckdb` job builds and tests with `-tags noduckdb` and no C toolchain, and cross-builds every release platform. Run `make test TAGS=noduckdb` to try that build locally. Windows is built by the release workflow, not by this matrix.
 

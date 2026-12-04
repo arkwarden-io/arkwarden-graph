@@ -14,7 +14,7 @@ precedence = "closest"
 SPDX-FileCopyrightText = "Copyright 2026 Gabriel Ignat"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
-# The JSON Schemas of the documents infra-ontology writes (snapshot, node,
+# The JSON Schemas of the documents arkwarden-graph writes (snapshot, node,
 # edge, source and answer) and the notes beside them are Apache-2.0, so that
 # any tool, open or not, can validate the documents and generate types from
 # the schemas. The code that writes and validates the documents stays
@@ -25,7 +25,7 @@ precedence = "override"
 SPDX-FileCopyrightText = "Copyright 2026 Gabriel Ignat"
 SPDX-License-Identifier = "Apache-2.0"
 
-# The infraharvest graph/v1 JSON Schema the export tests validate against is
+# The Arkwarden Import graph/v1 JSON Schema the export tests validate against is
 # vendored unchanged (see internal/export/testdata/NOTICE) and is Apache-2.0
 # like the schemas it comes from.
 [[annotations]]

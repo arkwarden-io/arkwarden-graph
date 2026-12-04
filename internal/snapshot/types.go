@@ -10,7 +10,7 @@ package snapshot
 
 // Format is the format and major version the manifest declares. A reader
 // rejects any other.
-const Format = "infra-ontology/snapshot/v1"
+const Format = "arkwarden-graph/snapshot/v1"
 
 // FormatMinor is the minor version this package writes. Within a major,
 // changes only add columns, kinds and members.

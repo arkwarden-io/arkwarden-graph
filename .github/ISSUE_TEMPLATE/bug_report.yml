@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 name: Bug report
-description: Something infra-ontology does wrong, such as a crash, a wrong answer, a snapshot that does not verify or a state it cannot read.
+description: Something Arkwarden Graph does wrong, such as a crash, a wrong answer, a snapshot that does not verify or a state it cannot read.
 labels: [bug]
 body:
   - type: markdown
@@ -16,8 +16,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: infra-ontology version
-      description: What `infra-ontology version` prints.
+      label: Arkwarden Graph version
+      description: What `arkwarden-graph version` prints.
       placeholder: v0.1.0
     validations:
       required: true
@@ -72,7 +72,7 @@ body:
       description: The command you ran, with its flags (hide names you don't want public).
       render: sh
       placeholder: >-
-        infra-ontology snapshot build --state s3://bucket/prefix --label prod
+        arkwarden-graph snapshot build --state s3://bucket/prefix --label prod
     validations:
       required: true
   - type: textarea

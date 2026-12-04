@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/infra-ontology/schemas/snapshot-v1.schema.json",
-  "title": "infra-ontology snapshot manifest, v1",
+  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/snapshot-v1.schema.json",
+  "title": "arkwarden-graph snapshot manifest, v1",
   "description": "manifest.json of a snapshot: what is in it, with the hash of every table. snapshot_id is the hex SHA-256 of the manifest with its snapshot_id member removed, in canonical form (member names sorted, no white space), so a change to any byte of any table changes the id.",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   "properties": {
     "format": {
       "description": "The format and its major version. A reader rejects a higher major.",
-      "const": "infra-ontology/snapshot/v1"
+      "const": "arkwarden-graph/snapshot/v1"
     },
     "format_minor": {
       "description": "The minor version. Additive changes only within a major: a reader accepts an unknown column or kind.",
@@ -61,7 +61,7 @@
           "file": {"description": "The file name, relative to the snapshot folder.", "type": "string", "pattern": "^[a-z]+\\.parquet$"},
           "sha256": {"description": "The hex SHA-256 of the file.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
           "rows": {"type": "integer", "minimum": 0},
-          "schema": {"description": "The row schema, for example infra-ontology/node/v1.", "type": "string"}
+          "schema": {"description": "The row schema, for example arkwarden-graph/node/v1.", "type": "string"}
         }
       }
     },
@@ -81,7 +81,7 @@
       }
     },
     "redaction": {
-      "description": "What was hidden before the snapshot was written. Same block shape as infraharvest's exports.",
+      "description": "What was hidden before the snapshot was written. Same block shape as Arkwarden Import's exports.",
       "type": "object",
       "additionalProperties": false,
       "required": ["hash_algorithm", "ids_hashed", "addresses_dropped", "tag_keys_dropped", "all_tags_dropped"],

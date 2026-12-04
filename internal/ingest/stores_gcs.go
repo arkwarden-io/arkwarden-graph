@@ -5,7 +5,7 @@
 
 package ingest
 
-import "github.com/IgnatG/infraharvest/pkg/tfstate/stores/gcs"
+import "github.com/arkwarden-io/arkwarden-import/pkg/tfstate/stores/gcs"
 
 func init() {
 	stores.GCS = gcs.New

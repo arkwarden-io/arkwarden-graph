@@ -90,10 +90,10 @@ func runSign(args []string, stdout, stderr io.Writer) int {
 	}
 	switch {
 	case *key != "" && *keyless:
-		fmt.Fprintln(stderr, "infra-ontology snapshot sign: give --key FILE or --keyless, not both")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot sign: give --key FILE or --keyless, not both")
 		return exitUsage
 	case *key == "" && !*keyless:
-		fmt.Fprintln(stderr, "infra-ontology snapshot sign: say how: --key FILE, or --keyless")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot sign: say how: --key FILE, or --keyless")
 		return exitUsage
 	}
 	dir := dirs[0]
@@ -110,7 +110,7 @@ func runSign(args []string, stdout, stderr io.Writer) int {
 		err = signing.SignWithKey(dir, *key, password, *force)
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology snapshot sign: %s\n", printable(cleanErr(err)))
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot sign: %s\n", printable(cleanErr(err)))
 		return exitFailed
 	}
 	how := "with a key"

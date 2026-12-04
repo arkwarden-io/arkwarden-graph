@@ -20,8 +20,8 @@ GOLDEN_PKGS := ./internal/snapshot ./internal/ingest ./internal/export ./interna
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
 
-build: ## Build the command into ./infra-ontology (TAGS adds build tags)
-	go build $(if $(TAGS),-tags $(TAGS)) -o infra-ontology ./cmd/infra-ontology
+build: ## Build the command into ./arkwarden-graph (TAGS adds build tags)
+	go build $(if $(TAGS),-tags $(TAGS)) -o arkwarden-graph ./cmd/arkwarden-graph
 
 test: ## go test with the race detector on PKG
 	CGO_ENABLED=1 go test -race $(if $(TAGS),-tags $(TAGS)) $(PKG)
@@ -52,6 +52,6 @@ schemas: ## Check every schema is registered, compiles and validates what the co
 	CGO_ENABLED=1 go test -count=1 ./internal/query -run 'TestCitation|TestLimitsReportFailedSources'
 
 spike: ## The cgo check on this machine: build with the query engine, test it, list what it links
-	CGO_ENABLED=1 go build -trimpath -ldflags='-s -w' -o infra-ontology ./cmd/infra-ontology
+	CGO_ENABLED=1 go build -trimpath -ldflags='-s -w' -o arkwarden-graph ./cmd/arkwarden-graph
 	CGO_ENABLED=1 go test -count=1 ./internal/query/...
-	@if [ "$$(uname)" = Linux ]; then scripts/check-ldd.sh ./infra-ontology; else otool -L ./infra-ontology; fi
+	@if [ "$$(uname)" = Linux ]; then scripts/check-ldd.sh ./arkwarden-graph; else otool -L ./arkwarden-graph; fi

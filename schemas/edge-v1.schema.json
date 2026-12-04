@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/infra-ontology/schemas/edge-v1.schema.json",
-  "title": "infra-ontology edge, v1",
+  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/edge-v1.schema.json",
+  "title": "arkwarden-graph edge, v1",
   "description": "One row of edges.parquet, in its JSON Lines form: a typed link between two nodes. The edge reads from refers to, or depends on, to. So what breaks if X changes follows edges backwards from X.",
   "type": "object",
   "additionalProperties": false,

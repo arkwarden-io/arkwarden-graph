@@ -16,11 +16,11 @@ import (
 // Row schemas of the tables, recorded in each file's metadata and in the
 // manifest.
 const (
-	NodeSchema   = "infra-ontology/node/v1"
-	EdgeSchema   = "infra-ontology/edge/v1"
-	SourceSchema = "infra-ontology/source/v1"
+	NodeSchema   = "arkwarden-graph/node/v1"
+	EdgeSchema   = "arkwarden-graph/edge/v1"
+	SourceSchema = "arkwarden-graph/source/v1"
 
-	schemaKey = "infra-ontology.schema"
+	schemaKey = "arkwarden-graph.schema"
 )
 
 // The Parquet rows. Every column but a source's serial is a required string,
@@ -134,7 +134,7 @@ func writeParquet[T any](rows []T, schema string) ([]byte, error) {
 	var buf bytes.Buffer
 	w := parquet.NewGenericWriter[T](&buf,
 		parquet.Compression(&parquet.Uncompressed),
-		parquet.CreatedBy("infra-ontology", "", ""),
+		parquet.CreatedBy("arkwarden-graph", "", ""),
 		parquet.KeyValueMetadata(schemaKey, schema),
 		parquet.MaxRowsPerRowGroup(1<<40),
 		parquet.DataPageVersion(2),

@@ -62,18 +62,18 @@ func runQuery(args []string, stdout, stderr io.Writer) int {
 	}
 	switch {
 	case len(dirs) == 0:
-		fmt.Fprintln(stderr, "infra-ontology query: give the snapshot folder")
+		fmt.Fprintln(stderr, "arkwarden-graph query: give the snapshot folder")
 		return exitUsage
 	case (*sqlText == "") == (*stored == ""):
-		fmt.Fprintln(stderr, "infra-ontology query: give --sql TEXT or --stored NAME, one of them")
+		fmt.Fprintln(stderr, "arkwarden-graph query: give --sql TEXT or --stored NAME, one of them")
 		return exitUsage
 	case *stored == "" && len(ps) > 0:
-		fmt.Fprintln(stderr, "infra-ontology query: --param goes with --stored")
+		fmt.Fprintln(stderr, "arkwarden-graph query: --param goes with --stored")
 		return exitUsage
 	}
 	v, err := vf.check()
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology query: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph query: %v\n", err)
 		return exitUsage
 	}
 	req := query.Request{
@@ -86,12 +86,12 @@ func runQuery(args []string, stdout, stderr io.Writer) int {
 	// asked for, exits as verify, diff and serve-mcp do.
 	loaded, err := snapshot.Load(dirs[0])
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology query: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph query: %v\n", err)
 		return exitVerifyFailed
 	}
 	// The signature is checked over the manifest bytes Load hashed.
 	if problem := signatureProblem(signing.CheckBytes(dirs[0], loaded.ManifestRaw, v), vf.required()); problem != "" {
-		fmt.Fprintf(stderr, "infra-ontology query: %s\n", printable(problem))
+		fmt.Fprintf(stderr, "arkwarden-graph query: %s\n", printable(problem))
 		return exitVerifyFailed
 	}
 	out, err := query.RunLoaded(ctx, query.New(), loaded, query.Options{Mode: query.ModeTables, MemoryLimit: *memory}, req)
@@ -99,13 +99,13 @@ func runQuery(args []string, stdout, stderr io.Writer) int {
 		if errors.Is(err, query.ErrUnavailable) {
 			explainNoEngine(stderr, dirs[0], req)
 		} else {
-			fmt.Fprintf(stderr, "infra-ontology query: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph query: %v\n", err)
 		}
 		return exitFailed
 	}
 	if *answerOut != "" {
 		if err := writeAnswer(*answerOut, out.Answer); err != nil {
-			fmt.Fprintf(stderr, "infra-ontology query: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph query: %v\n", err)
 			return exitFailed
 		}
 	}
@@ -137,7 +137,7 @@ func writeAnswer(path string, a snapshot.Answer) error {
 func listStored(stdout, stderr io.Writer) int {
 	all, err := query.StoredQueries()
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology query: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph query: %v\n", err)
 		return exitFailed
 	}
 	for _, s := range all {
@@ -163,7 +163,7 @@ func listStored(stdout, stderr io.Writer) int {
 // explainNoEngine is what the build without DuckDB says: how to get the
 // answer with DuckDB itself, and the fields of the citation to fill in.
 func explainNoEngine(w io.Writer, dir string, req query.Request) {
-	fmt.Fprintf(w, "infra-ontology query: %v\n", query.ErrUnavailable)
+	fmt.Fprintf(w, "arkwarden-graph query: %v\n", query.ErrUnavailable)
 	text := req.SQL
 	if req.Stored != "" {
 		s, err := query.StoredQuery(req.Stored)
@@ -257,7 +257,7 @@ func runVerifyTop(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("verify", stderr)
 	answer := fs.String("answer", "", "an answer file (from query --answer-out, or query --json): re-run it against its snapshot")
 	snap := fs.String("snapshot", "", "the snapshot folder the answer cites (default: look for it by id in --snapshots)")
-	root := fs.String("snapshots", filepath.Join(".infra-ontology", "snapshots"), "the folder of snapshots to look in")
+	root := fs.String("snapshots", filepath.Join(".arkwarden-graph", "snapshots"), "the folder of snapshots to look in")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
 	timeout := fs.Duration("timeout", query.DefaultTimeout, "stop the re-run after this long")
 	vf := addVerifyFlags(fs)
@@ -267,28 +267,28 @@ func runVerifyTop(args []string, stdout, stderr io.Writer) int {
 	}
 	if *answer == "" {
 		if len(dirs) != 1 {
-			fmt.Fprintln(stderr, "infra-ontology verify: give --answer FILE, or a snapshot folder to check")
+			fmt.Fprintln(stderr, "arkwarden-graph verify: give --answer FILE, or a snapshot folder to check")
 			return exitUsage
 		}
 		return runVerify(args, stdout, stderr)
 	}
 	if len(dirs) > 0 {
-		fmt.Fprintln(stderr, "infra-ontology verify: name the snapshot with --snapshot DIR")
+		fmt.Fprintln(stderr, "arkwarden-graph verify: name the snapshot with --snapshot DIR")
 		return exitUsage
 	}
 	if vf.set() {
-		fmt.Fprintln(stderr, "infra-ontology verify: the signature flags check a snapshot folder; run verify on the folder without --answer")
+		fmt.Fprintln(stderr, "arkwarden-graph verify: the signature flags check a snapshot folder; run verify on the folder without --answer")
 		return exitUsage
 	}
 	a, err := readAnswer(*answer)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology verify: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 		return exitFailed
 	}
 	dir := *snap
 	if dir == "" {
 		if dir, err = findSnapshot(*root, a.SnapshotID); err != nil {
-			fmt.Fprintf(stderr, "infra-ontology verify: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 			return exitFailed
 		}
 	}
@@ -296,18 +296,18 @@ func runVerifyTop(args []string, stdout, stderr io.Writer) int {
 	defer stop()
 	loaded, err := snapshot.Load(dir)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology verify: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 		return exitVerifyFailed
 	}
 	sess, err := query.OpenVerified(ctx, query.New(), loaded, query.Options{Mode: query.ModeTables})
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology verify: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 		return exitFailed
 	}
 	defer func() { _ = sess.Close() }()
 	res, err := query.Reverify(ctx, sess, loaded.Manifest, a, *timeout)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology verify: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 		return exitFailed
 	}
 	switch {

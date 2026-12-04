@@ -401,7 +401,7 @@
       "terraform_version": "1.9.8",
       "document_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
       "collected_at": "2026-11-25T09:58:00Z",
-      "collector": "infra-ontology",
+      "collector": "arkwarden-graph",
       "collector_version": "dev",
       "status": "ok"
     },
@@ -416,7 +416,7 @@
       "terraform_version": "1.9.8",
       "document_sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752",
       "collected_at": "2026-11-25T09:59:00Z",
-      "collector": "infra-ontology",
+      "collector": "arkwarden-graph",
       "collector_version": "dev",
       "status": "ok"
     },
@@ -427,7 +427,7 @@
       "location": "inventory.json",
       "document_sha256": "fd61a03af4f77d870fc21e05e7e80678095c92d808cfb3b5c279ee04c74aca13",
       "collected_at": "2026-11-25T10:05:00+01:00",
-      "collector": "infraharvest",
+      "collector": "arkwarden-import",
       "collector_version": "0.1.0",
       "status": "ok"
     }

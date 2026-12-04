@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -26,7 +26,7 @@ func gcpInventory(extra ...Resource) []InventoryRead {
 		return Resource{Cloud: "gcp", Account: "acme-prod", Type: typ, ID: id, Status: "unmanaged", Basis: "none"}
 	}
 	inv := Inventory{
-		Location: "gcp.parents.inventory.json", Schema: SchemaInventory, Tool: "infraharvest",
+		Location: "gcp.parents.inventory.json", Schema: SchemaInventory, Tool: "arkwarden-import",
 		Resources: append([]Resource{
 			r("google_compute_instance", gcpInst),
 			r("google_compute_subnetwork", gcpSubnet),
@@ -248,7 +248,7 @@ func TestGCPParents(t *testing.T) {
 func TestGCPParentsOfAnInventoryThatHashedItsIDs(t *testing.T) {
 	h := func(s string) string { return secretscan.Hash(testKey, s) }
 	inv := Inventory{
-		Location: "hashed.inventory.json", Schema: SchemaInventory, Tool: "infraharvest", IDsHashed: true,
+		Location: "hashed.inventory.json", Schema: SchemaInventory, Tool: "arkwarden-import", IDsHashed: true,
 		Resources: []Resource{
 			{Cloud: "gcp", Account: "acme-prod", Type: "google_bigquery_dataset", ID: h(gcpDataset), Status: "unmanaged", Basis: "none"},
 			{Cloud: "gcp", Account: "acme-prod", Type: "google_bigquery_table", ID: h(gcpTable), Status: "unmanaged", Basis: "none"},

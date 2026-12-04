@@ -1,14 +1,14 @@
 # Query
 
-`infra-ontology query` answers read-only SQL over a snapshot and cites every answer. This page says what a query may say, what the session guarantees, how an answer is cited, and how to check one.
+`arkwarden-graph query` answers read-only SQL over a snapshot and cites every answer. This page says what a query may say, what the session guarantees, how an answer is cited, and how to check one.
 
 ```sh
-infra-ontology query <snapshot-dir> --sql "SELECT kind, count(*) AS n FROM nodes GROUP BY kind ORDER BY kind"
-infra-ontology query <snapshot-dir> --stored blast --param node=module.network --param depth=3
-infra-ontology query <snapshot-dir> --key cosign.pub --sql "..."   # only if the snapshot is signed by that key
-infra-ontology query --list                            # the stored queries and their parameters
-infra-ontology query <snapshot-dir> --sql "..." --json --answer-out answer.json
-infra-ontology verify --answer answer.json [--snapshot <snapshot-dir>]
+arkwarden-graph query <snapshot-dir> --sql "SELECT kind, count(*) AS n FROM nodes GROUP BY kind ORDER BY kind"
+arkwarden-graph query <snapshot-dir> --stored blast --param node=module.network --param depth=3
+arkwarden-graph query <snapshot-dir> --key cosign.pub --sql "..."   # only if the snapshot is signed by that key
+arkwarden-graph query --list                            # the stored queries and their parameters
+arkwarden-graph query <snapshot-dir> --sql "..." --json --answer-out answer.json
+arkwarden-graph verify --answer answer.json [--snapshot <snapshot-dir>]
 ```
 
 The command reads local files only. It first verifies the snapshot (the same check as `snapshot verify`), so an answer never cites a snapshot whose files do not match its manifest. A snapshot that does not verify exits 4, the code of `verify`, `diff` and `serve-mcp` (a refused query exits 1, a bad flag 2), and nothing is printed.
@@ -30,7 +30,7 @@ They follow dependency edges only (`depends_on`, `contained_in`, `defined_in`, `
 
 ## The dialect
 
-`infra-ontology/sql/v1` is exactly one statement, a `SELECT` or `WITH ... SELECT` (recursive or not), over the tables above, the two macros and the query's own CTEs. It is an allow-list: anything not named here is refused until someone reviews it.
+`arkwarden-graph/sql/v1` is exactly one statement, a `SELECT` or `WITH ... SELECT` (recursive or not), over the tables above, the two macros and the query's own CTEs. It is an allow-list: anything not named here is refused until someone reviews it.
 
 Allowed:
 
@@ -105,8 +105,8 @@ Every answer is printed with, and `--json` returns, a record that matches [`sche
   "query_hash": "sha256:...",
   "stored_query": "blast", "stored_query_version": 2, "stored_query_hash": "sha256:...",
   "parameters": {"node": "module.network", "depth": "3"},
-  "snapshot_id": "99688f074a1d268e...",
-  "dialect": "infra-ontology/sql/v1",
+  "snapshot_id": "ea76ef62542f268e...",
+  "dialect": "arkwarden-graph/sql/v1",
   "engine": "duckdb 2.0.1",
   "caps": {"max_rows": 1000, "max_columns": 64, "max_bytes": 4194304},
   "row_count": 42, "truncated": false, "ordered": true,
@@ -126,7 +126,7 @@ Every answer is printed with, and `--json` returns, a record that matches [`sche
 
 ## Checking an answer
 
-`infra-ontology verify --answer answer.json` re-runs the cited query against the cited snapshot, under the answer's caps, and compares: the snapshot id, the dialect, the hash of the query, the row count, truncation, ordering and the result hash. The file may be the citation alone (`query --answer-out`) or the whole `--json` output. The snapshot is `--snapshot DIR`, or found by its id in `--snapshots` (default `.infra-ontology/snapshots`). It exits 0 if the answer is reproduced and 4 if not, listing each difference; a different engine version is a note, not a failure.
+`arkwarden-graph verify --answer answer.json` re-runs the cited query against the cited snapshot, under the answer's caps, and compares: the snapshot id, the dialect, the hash of the query, the row count, truncation, ordering and the result hash. The file may be the citation alone (`query --answer-out`) or the whole `--json` output. The snapshot is `--snapshot DIR`, or found by its id in `--snapshots` (default `.arkwarden-graph/snapshots`). It exits 0 if the answer is reproduced and 4 if not, listing each difference; a different engine version is a note, not a failure.
 
 This checks an answer against a snapshot, not a snapshot against the world: a reproduced answer proves the query gave this result over this snapshot, and `snapshot verify` proves the snapshot is the one its manifest describes.
 

@@ -20,7 +20,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/ingest"
 	"github.com/arkwarden-io/arkwarden-graph/internal/signing"
@@ -31,7 +31,7 @@ import (
 // newFlags makes a flag set that reports its own errors on stderr and lets run
 // return the usage code.
 func newFlags(name string, stderr io.Writer) *flag.FlagSet {
-	fs := flag.NewFlagSet("infra-ontology "+name, flag.ContinueOnError)
+	fs := flag.NewFlagSet("arkwarden-graph "+name, flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	return fs
 }
@@ -85,7 +85,7 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 	}
 	v, err := vf.check()
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology snapshot verify: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot verify: %v\n", err)
 		return exitUsage
 	}
 	// The signature is checked over the manifest bytes the verification read.
@@ -144,22 +144,22 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		parent, err := snapshot.FindParent(dirs[0])
 		switch {
 		case err != nil:
-			fmt.Fprintf(stderr, "infra-ontology diff: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 			return exitFailed
 		case parent == "":
-			fmt.Fprintf(stderr, "infra-ontology diff: %s has no parent snapshot; give a second folder\n", dirs[0])
+			fmt.Fprintf(stderr, "arkwarden-graph diff: %s has no parent snapshot; give a second folder\n", dirs[0])
 			return exitFailed
 		}
 		from, to = parent, dirs[0]
 	}
 	a, err := snapshot.Load(from)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology diff: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 		return exitVerifyFailed
 	}
 	b, err := snapshot.Load(to)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology diff: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 		return exitVerifyFailed
 	}
 	d := snapshot.DiffSnapshots(a, b)
@@ -267,13 +267,13 @@ func (f *listFlag) String() string     { return strings.Join(*f, ", ") }
 func (f *listFlag) Set(v string) error { *f = append(*f, v); return nil }
 
 // runBuild is `snapshot build`: from the Terraform state in one or more
-// backends (--state) and the inventories infraharvest exported (--inventory),
+// backends (--state) and the inventories Arkwarden Import exported (--inventory),
 // or, as a test and development path, from a JSON file of rows (--from-json).
 func runBuild(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("snapshot build", stderr)
 	var states, inventories, iamLens, dropTags listFlag
 	fs.Var(&states, "state", "a Terraform state to read: a path, s3://bucket/prefix, gs://bucket/prefix, azblob://account/container/prefix or hcp://organization/workspace (repeat for more)")
-	fs.Var(&inventories, "inventory", "an infraharvest export to read: an inventory/v1 or ocsf-inventory/v1 JSON file (repeat for more)")
+	fs.Var(&inventories, "inventory", "an arkwarden-import export to read: an inventory/v1 or ocsf-inventory/v1 JSON file (repeat for more)")
 	fs.Var(&iamLens, "iam-lens", "a file of iam-lens who-can results, each wrapped as {\"resource\": ARN, \"result\": the output}, to add can_read and can_write edges from (repeat for more; needs --state or --inventory)")
 	fs.Var(&dropTags, "drop-tag", "a tag key to drop from the inventories' resources (repeat it, or separate keys with commas)")
 	dropAllTags := fs.Bool("drop-tags", false, "drop every tag of the inventories' resources")
@@ -282,7 +282,7 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	dropAddresses := fs.Bool("drop-addresses", false, "leave Terraform addresses, module paths and the Terraform names of resources and module calls out of the snapshot's nodes, to share it outside the team; node IDs of module calls, data sources and resources without an ID stay unkeyed hashes of state location and address unless --hash-ids is also used")
 	timeout := fs.Duration("timeout", defaultBuildTimeout, "the longest the build may take, reading states and inventories included; 0 sets no deadline. SIGINT and SIGTERM stop it too")
 	from := fs.String("from-json", "", "the JSON file of nodes, edges and sources to build from (test and development path)")
-	out := fs.String("out", filepath.Join(".infra-ontology", "snapshots"), "the folder to write the snapshot folder into")
+	out := fs.String("out", filepath.Join(".arkwarden-graph", "snapshots"), "the folder to write the snapshot folder into")
 	label := fs.String("label", "", "a name for the snapshot (overrides the file's)")
 	parent := fs.String("parent", "", "the id of the snapshot this one follows (overrides the file's)")
 	created := fs.String("created-at", "", "when the snapshot is written, as RFC 3339 (default: the file's, else now)")
@@ -291,29 +291,29 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	}
 	switch {
 	case *from != "" && (len(states) > 0 || len(inventories) > 0 || len(iamLens) > 0):
-		fmt.Fprintln(stderr, "infra-ontology snapshot build: give --state, --inventory and --iam-lens, or --from-json, not both")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot build: give --state, --inventory and --iam-lens, or --from-json, not both")
 		return exitUsage
 	case *from == "" && len(states) == 0 && len(inventories) == 0:
-		fmt.Fprintln(stderr, "infra-ontology snapshot build: --state LOCATION or --inventory FILE is required (or --from-json FILE, for tests)")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot build: --state LOCATION or --inventory FILE is required (or --from-json FILE, for tests)")
 		return exitUsage
 	case *timeout < 0:
-		fmt.Fprintln(stderr, "infra-ontology snapshot build: --timeout must not be negative")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot build: --timeout must not be negative")
 		return exitUsage
 	case *hashKeyFile != "" && !*hashIDs:
-		fmt.Fprintln(stderr, "infra-ontology snapshot build: --hash-key-file is for --hash-ids")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot build: --hash-key-file is for --hash-ids")
 		return exitUsage
 	case *hashIDs && *from != "":
-		fmt.Fprintln(stderr, "infra-ontology snapshot build: --hash-ids hashes what --state and --inventory read, not --from-json")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot build: --hash-ids hashes what --state and --inventory read, not --from-json")
 		return exitUsage
 	case *dropAddresses && *from != "":
-		fmt.Fprintln(stderr, "infra-ontology snapshot build: --drop-addresses applies to what --state and --inventory read, not --from-json")
+		fmt.Fprintln(stderr, "arkwarden-graph snapshot build: --drop-addresses applies to what --state and --inventory read, not --from-json")
 		return exitUsage
 	}
 	var (
 		tables snapshot.Tables
 		opts   = snapshot.BuildOptions{
 			ParentID: *parent, Label: *label,
-			Tool: snapshot.Tool{Name: "infra-ontology", Version: version.Version},
+			Tool: snapshot.Tool{Name: "arkwarden-graph", Version: version.Version},
 		}
 		code int
 	)
@@ -321,7 +321,7 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	if *created != "" {
 		var err error
 		if opts.CreatedAt, err = time.Parse(time.RFC3339, *created); err != nil {
-			fmt.Fprintf(stderr, "infra-ontology snapshot build: created_at: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph snapshot build: created_at: %v\n", err)
 			return exitUsage
 		}
 	}
@@ -337,7 +337,7 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 		if at := first(*created, est.CreatedAt); at != "" {
 			var err error
 			if opts.CreatedAt, err = time.Parse(time.RFC3339, at); err != nil {
-				fmt.Fprintf(stderr, "infra-ontology snapshot build: created_at: %v\n", err)
+				fmt.Fprintf(stderr, "arkwarden-graph snapshot build: created_at: %v\n", err)
 				return exitUsage
 			}
 		}
@@ -345,13 +345,13 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	} else {
 		var res ingest.Result
 		in := ingest.Options{
-			CollectedAt: opts.CreatedAt, Collector: "infra-ontology", CollectorVersion: version.Version,
+			CollectedAt: opts.CreatedAt, Collector: "arkwarden-graph", CollectorVersion: version.Version,
 			DropTags: splitKeys(dropTags), DropAllTags: *dropAllTags, DropAddresses: *dropAddresses,
 		}
 		if *hashIDs {
 			key, err := readHashKey(*hashKeyFile)
 			if err != nil {
-				fmt.Fprintf(stderr, "infra-ontology snapshot build: %v\n", err)
+				fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 				return exitUsage
 			}
 			in.HashKey = key
@@ -363,12 +363,12 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	}
 	s, err := snapshot.Build(tables, opts)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology snapshot build: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 		return exitFailed
 	}
 	dir, err := s.Write(*out)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology snapshot build: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 		return exitFailed
 	}
 	fmt.Fprintf(stdout, "%s\nsnapshot %s\n", dir, s.Manifest.SnapshotID)
@@ -379,13 +379,13 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 func readEstate(file string, est *estateFile, stderr io.Writer) int {
 	raw, err := os.ReadFile(file)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology snapshot build: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 		return exitFailed
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(est); err != nil {
-		fmt.Fprintf(stderr, "infra-ontology snapshot build: %s: %v\n", file, err)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %s: %v\n", file, err)
 		return exitFailed
 	}
 	return exitOK
@@ -407,20 +407,20 @@ func readSources(locations, files, access []string, o ingest.Options, timeout ti
 			err = ingest.Check(r)
 		}
 		if err != nil {
-			fmt.Fprintf(stderr, "infra-ontology snapshot build: %v\n", cleanErr(err))
+			fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", cleanErr(err))
 			return ingest.Result{}, exitUsage
 		}
 		resolved = append(resolved, r)
 	}
 	for _, f := range files {
 		if st, err := os.Stat(f); err != nil || !st.Mode().IsRegular() {
-			fmt.Fprintf(stderr, "infra-ontology snapshot build: --inventory %s is not a file\n", ingest.Sanitise(f))
+			fmt.Fprintf(stderr, "arkwarden-graph snapshot build: --inventory %s is not a file\n", ingest.Sanitise(f))
 			return ingest.Result{}, exitUsage
 		}
 	}
 	for _, f := range access {
 		if st, err := os.Stat(f); err != nil || !st.Mode().IsRegular() {
-			fmt.Fprintf(stderr, "infra-ontology snapshot build: --iam-lens %s is not a file\n", ingest.Sanitise(f))
+			fmt.Fprintf(stderr, "arkwarden-graph snapshot build: --iam-lens %s is not a file\n", ingest.Sanitise(f))
 			return ingest.Result{}, exitUsage
 		}
 	}
@@ -435,7 +435,7 @@ func readSources(locations, files, access []string, o ingest.Options, timeout ti
 	res, err := ingest.BuildAll(ingest.ReadAll(ctx, resolved, ingest.Stores()), ingest.ReadInventories(files), o)
 	if err != nil {
 		// BuildAll's text holds no location or store error in a hashed build.
-		fmt.Fprintf(stderr, "infra-ontology snapshot build: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 		return ingest.Result{}, exitFailed
 	}
 	if res.Failed > 0 {
@@ -443,7 +443,7 @@ func readSources(locations, files, access []string, o ingest.Options, timeout ti
 		if len(files) > 0 || len(access) > 0 {
 			what, total = "sources could not be read in full", len(resolved)+len(files)+len(access)
 		}
-		fmt.Fprintf(stderr, "infra-ontology snapshot build: %d of %d %s; the snapshot is partial and lists them\n", res.Failed, total, what)
+		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %d of %d %s; the snapshot is partial and lists them\n", res.Failed, total, what)
 		return res, exitPartial
 	}
 	return res, exitOK
@@ -467,14 +467,14 @@ func splitKeys(values []string) []string {
 func cleanErr(err error) string { return ingest.Scrub(err.Error()) }
 
 // keyEnv is the environment variable that holds the key --hash-ids hashes
-// with, if --hash-key-file does not name a file. INFRAHARVEST_EXPORT_KEY,
-// which infraharvest export reads, is read too, so that one key can serve both.
-const keyEnv = "INFRA_ONTOLOGY_KEY"
+// with, if --hash-key-file does not name a file. ARKWARDEN_IMPORT_EXPORT_KEY,
+// which arkwarden-import export reads, is read too, so that one key can serve both.
+const keyEnv = "ARKWARDEN_GRAPH_KEY"
 
 // readHashKey returns the key --hash-ids hashes with: the content of file, or
-// else the environment variable keyEnv, or else the one infraharvest export
+// else the environment variable keyEnv, or else the one arkwarden-import export
 // reads. It is the key of pkg/secretscan, so that the hashes are the ones
-// infraharvest export --hash-ids writes for the same key.
+// arkwarden-import export --hash-ids writes for the same key.
 func readHashKey(file string) ([]byte, error) {
 	getenv := func(name string) string {
 		if name == secretscan.KeyEnv {

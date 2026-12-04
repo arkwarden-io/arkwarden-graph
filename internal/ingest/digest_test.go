@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -56,7 +56,7 @@ func TestStateDigestLeavesOutWhatTheSnapshotWithholds(t *testing.T) {
 
 func digestInventory(t *testing.T, name, tag, id string) Inventory {
 	t.Helper()
-	inv, err := ParseInventory([]byte(`{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"infraharvest","version":"0.9.0"},
+	inv, err := ParseInventory([]byte(`{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"arkwarden-import","version":"0.9.0"},
 	 "cloud":"aws","redaction":{},"resources":[
 	 {"type":"aws_s3_bucket","id":"acme-logs","account":"111111111111","status":"unmanaged","status_basis":"none","name":"` + name + `","tags":{"env":"` + tag + `"}},
 	 {"type":"aws_s3_bucket","id":"` + id + `","account":"111111111111","status":"unmanaged","status_basis":"none"}]}`))

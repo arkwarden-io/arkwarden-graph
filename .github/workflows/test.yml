@@ -55,8 +55,8 @@ jobs:
       - name: Check the libraries the binary links
         if: runner.os == 'Linux'
         run: |
-          go build -trimpath -ldflags='-s -w' -o "$RUNNER_TEMP/infra-ontology" ./cmd/infra-ontology
-          scripts/check-ldd.sh "$RUNNER_TEMP/infra-ontology"
+          go build -trimpath -ldflags='-s -w' -o "$RUNNER_TEMP/arkwarden-graph" ./cmd/arkwarden-graph
+          scripts/check-ldd.sh "$RUNNER_TEMP/arkwarden-graph"
       - name: Check the snapshot code does not import the engine
         run: |
           if go list -deps ./internal/snapshot ./internal/export ./schemas | grep -E 'internal/query|duckdb'; then
@@ -67,7 +67,7 @@ jobs:
       # build. The cloud SDKs and the GCS client are.
       - name: Check the default build links no cloud SDK
         run: |
-          if go list -deps ./cmd/infra-ontology | grep -E 'aws-sdk-go|google.golang.org/api|Azure/azure-sdk-for-go|cloud.google.com/go/storage'; then
+          if go list -deps ./cmd/arkwarden-graph | grep -E 'aws-sdk-go|google.golang.org/api|Azure/azure-sdk-for-go|cloud.google.com/go/storage'; then
             echo "the default build links a cloud SDK: a store is not behind its build tag" >&2
             exit 1
           fi
@@ -103,7 +103,7 @@ jobs:
       - name: Test
         run: go test -tags noduckdb ./...
         env:
-          INFRA_ONTOLOGY_NEED_COSIGN: "1"
+          ARKWARDEN_GRAPH_NEED_COSIGN: "1"
       # The Test step only replays the fuzz seeds; both targets are pure Go, so they fuzz here and not in the DuckDB job.
       - name: Fuzz the state parser
         run: go test -tags noduckdb -run='^$' -fuzz='^FuzzStateIngest$' -fuzztime=30s ./internal/ingest
@@ -119,7 +119,7 @@ jobs:
       # build. The cloud SDKs and the GCS client are.
       - name: Check the default build links no cloud SDK
         run: |
-          if go list -deps -tags noduckdb ./cmd/infra-ontology | grep -E 'aws-sdk-go|google.golang.org/api|Azure/azure-sdk-for-go|cloud.google.com/go/storage'; then
+          if go list -deps -tags noduckdb ./cmd/arkwarden-graph | grep -E 'aws-sdk-go|google.golang.org/api|Azure/azure-sdk-for-go|cloud.google.com/go/storage'; then
             echo "the default build links a cloud SDK: a store is not behind its build tag" >&2
             exit 1
           fi
@@ -137,7 +137,7 @@ jobs:
         run: |
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
             echo "$target"
-            GOOS="${target%/*}" GOARCH="${target#*/}" go build -tags noduckdb,s3,gcs,azblob,hcp -o /dev/null ./cmd/infra-ontology
+            GOOS="${target%/*}" GOARCH="${target#*/}" go build -tags noduckdb,s3,gcs,azblob,hcp -o /dev/null ./cmd/arkwarden-graph
           done
 
   names:

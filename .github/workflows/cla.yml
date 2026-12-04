@@ -71,7 +71,7 @@ jobs:
             const bots = new Set(['dependabot[bot]', 'github-actions[bot]', 'coderabbitai[bot]']);
             // The copyright holder's accounts need no CLA: the code is theirs.
             const holders = new Set(['arkwarden-io', 'IgnatG']);
-            const marker = '<!-- infra-ontology-cla -->';
+            const marker = '<!-- arkwarden-graph-cla -->';
             const { owner, repo } = context.repo;
             const number = context.payload.pull_request
               ? context.payload.pull_request.number

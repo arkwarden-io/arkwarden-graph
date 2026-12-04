@@ -16,7 +16,7 @@ import (
 // runExport is `export`.
 func runExport(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || args[0] != "graph" {
-		fmt.Fprint(stderr, "infra-ontology export: say what to write: graph\n\n"+usage)
+		fmt.Fprint(stderr, "arkwarden-graph export: say what to write: graph\n\n"+usage)
 		return exitUsage
 	}
 	fs := newFlags("export graph", stderr)
@@ -29,24 +29,24 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 	}
 	l, err := snapshot.Load(dirs[0])
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology export graph: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph export graph: %v\n", err)
 		return exitVerifyFailed
 	}
-	res, err := export.ToGraph(l, export.Options{Cloud: *cloud, Tool: snapshot.Tool{Name: "infra-ontology", Version: version.Version}})
+	res, err := export.ToGraph(l, export.Options{Cloud: *cloud, Tool: snapshot.Tool{Name: "arkwarden-graph", Version: version.Version}})
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology export graph: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph export graph: %v\n", err)
 		return exitFailed
 	}
 	raw, err := export.Marshal(res.Graph)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology export graph: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph export graph: %v\n", err)
 		return exitFailed
 	}
 	if *out == "" {
 		_, _ = stdout.Write(raw)
 	} else {
 		if err := os.WriteFile(*out, raw, 0o644); err != nil { //nolint:gosec // a document meant to be shared
-			fmt.Fprintf(stderr, "infra-ontology export graph: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph export graph: %v\n", err)
 			return exitFailed
 		}
 		fmt.Fprintf(stdout, "%s: %d nodes, %d edges\n", printable(*out), len(res.Graph.Nodes), len(res.Graph.Edges))

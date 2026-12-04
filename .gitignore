@@ -1,8 +1,8 @@
 # The binary
-/infra-ontology
-/infra-ontology.exe
+/arkwarden-graph
+/arkwarden-graph.exe
 # Snapshots the tool writes by default
-/.infra-ontology/
+/.arkwarden-graph/
 # Release archives (scripts/package-release.sh)
 dist/
 .DS_Store

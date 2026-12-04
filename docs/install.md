@@ -1,10 +1,10 @@
 # Install
 
-Download an archive from the [releases page](https://github.com/arkwarden-io/arkwarden-graph/releases), check it, and put `infra-ontology` (`infra-ontology.exe` on Windows) on your path. There is no installer, and the command makes no network call of its own.
+Download an archive from the [releases page](https://github.com/arkwarden-io/arkwarden-graph/releases), check it, and put `arkwarden-graph` (`arkwarden-graph.exe` on Windows) on your path. There is no installer, and the command makes no network call of its own.
 
 ## Which archive
 
-The archives are named `infra-ontology_<version>_<os>_<arch>`, `.tar.gz` on Linux, macOS and the BSDs and `.zip` on Windows.
+The archives are named `arkwarden-graph_<version>_<os>_<arch>`, `.tar.gz` on Linux, macOS and the BSDs and `.zip` on Windows.
 
 **With the query engine.** `query`, `verify --answer` and `serve-mcp` need the DuckDB engine, which needs cgo, so these are built natively on a runner of their own platform. DuckDB ships prebuilt libraries for five platforms, and these are those five:
 
@@ -21,11 +21,11 @@ They are about 80 MB unpacked.
 
 ## Which backends the archives read
 
-The release archives read Terraform state from local files and from S3, Cloud Storage, Azure Blob Storage and HCP Terraform (`snapshot build --state`, see [state.md](state.md)). A build from source reads local files only unless you name the stores: `go build -tags s3,gcs,azblob,hcp ./cmd/infra-ontology`.
+The release archives read Terraform state from local files and from S3, Cloud Storage, Azure Blob Storage and HCP Terraform (`snapshot build --state`, see [state.md](state.md)). A build from source reads local files only unless you name the stores: `go build -tags s3,gcs,azblob,hcp ./cmd/arkwarden-graph`.
 
 ## What the full Linux build needs
 
-The full Linux binaries link the C++ runtime dynamically: `libstdc++.so.6` and `libgcc_s.so.1`, next to glibc (`libm`, `libc`). They run on a glibc distribution that has libstdc++ installed, and they do not run on `scratch`, distroless-static or Alpine (musl). On Debian or Ubuntu, `libstdc++6` is almost always there already; if `ldd infra-ontology` says `not found`, install it:
+The full Linux binaries link the C++ runtime dynamically: `libstdc++.so.6` and `libgcc_s.so.1`, next to glibc (`libm`, `libc`). They run on a glibc distribution that has libstdc++ installed, and they do not run on `scratch`, distroless-static or Alpine (musl). On Debian or Ubuntu, `libstdc++6` is almost always there already; if `ldd arkwarden-graph` says `not found`, install it:
 
 ```sh
 apt-get install libstdc++6          # Debian, Ubuntu
@@ -36,7 +36,7 @@ For a container that cannot carry glibc and libstdc++, use the `_noquery` archiv
 
 ## Check the download
 
-Each release holds the archives, a checksums file `infra-ontology_<version>_SHA256SUMS`, and its signature `infra-ontology_<version>_SHA256SUMS.sigstore.json`. The release workflow signs the checksums with [cosign](https://github.com/sigstore/cosign) without a key of ours: GitHub gives the workflow a short-lived identity token, Sigstore issues a certificate for that identity, and the signature is logged in a public transparency log. Each archive also has a GitHub [artifact attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) of its build provenance.
+Each release holds the archives, a checksums file `arkwarden-graph_<version>_SHA256SUMS`, and its signature `arkwarden-graph_<version>_SHA256SUMS.sigstore.json`. The release workflow signs the checksums with [cosign](https://github.com/sigstore/cosign) without a key of ours: GitHub gives the workflow a short-lived identity token, Sigstore issues a certificate for that identity, and the signature is logged in a public transparency log. Each archive also has a GitHub [artifact attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) of its build provenance.
 
 Use `<version>` without the `v` in file names and with it in the tag below. This example is for `v1.2.3`.
 
@@ -44,10 +44,10 @@ Use `<version>` without the `v` in file names and with it in the tag below. This
 
 ```sh
 cosign verify-blob \
-  --bundle infra-ontology_1.2.3_SHA256SUMS.sigstore.json \
+  --bundle arkwarden-graph_1.2.3_SHA256SUMS.sigstore.json \
   --certificate-identity https://github.com/arkwarden-io/arkwarden-graph/.github/workflows/release.yml@refs/tags/v1.2.3 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  infra-ontology_1.2.3_SHA256SUMS
+  arkwarden-graph_1.2.3_SHA256SUMS
 ```
 
 It prints `Verified OK`. The identity names the workflow file and the tag it ran for, so a checksums file signed by anything else, or from another tag, fails.
@@ -55,21 +55,21 @@ It prints `Verified OK`. The identity names the workflow file and the tag it ran
 **2. The archive is the one the checksums file lists.**
 
 ```sh
-sha256sum --ignore-missing --check infra-ontology_1.2.3_SHA256SUMS     # Linux
-grep infra-ontology_1.2.3_darwin_arm64.tar.gz infra-ontology_1.2.3_SHA256SUMS | shasum -a 256 -c   # macOS
+sha256sum --ignore-missing --check arkwarden-graph_1.2.3_SHA256SUMS     # Linux
+grep arkwarden-graph_1.2.3_darwin_arm64.tar.gz arkwarden-graph_1.2.3_SHA256SUMS | shasum -a 256 -c   # macOS
 ```
 
-On Windows, compare `(Get-FileHash .\infra-ontology_1.2.3_windows_amd64_noquery.zip).Hash` with the line in the checksums file.
+On Windows, compare `(Get-FileHash .\arkwarden-graph_1.2.3_windows_amd64_noquery.zip).Hash` with the line in the checksums file.
 
 **3. The archive was built by that workflow from this repository (optional).** With the [GitHub CLI](https://cli.github.com/):
 
 ```sh
-gh attestation verify infra-ontology_1.2.3_linux_amd64.tar.gz \
+gh attestation verify arkwarden-graph_1.2.3_linux_amd64.tar.gz \
   --repo arkwarden-io/arkwarden-graph \
   --signer-workflow arkwarden-io/arkwarden-graph/.github/workflows/release.yml
 ```
 
-Then unpack the archive and run `infra-ontology version`. It prints the release's version.
+Then unpack the archive and run `arkwarden-graph version`. It prints the release's version.
 
 ## How a release is built
 

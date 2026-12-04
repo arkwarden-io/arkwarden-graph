@@ -40,12 +40,12 @@ func runServeMCP(args []string, stdout, stderr io.Writer) int {
 	}
 	enabled, err := mcpserver.ParseTools(*tools)
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology serve-mcp: --tools: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: --tools: %v\n", err)
 		return exitUsage
 	}
 	v, err := vf.check()
 	if err != nil {
-		fmt.Fprintf(stderr, "infra-ontology serve-mcp: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: %v\n", err)
 		return exitUsage
 	}
 	cfg := mcpserver.Config{Dir: dirs[0], MemoryLimit: *memory, Tools: enabled, Audit: stderr, Version: version.Version, Signature: v, RequireSignature: vf.required()}
@@ -53,7 +53,7 @@ func runServeMCP(args []string, stdout, stderr io.Writer) int {
 		// Append-only: the log is never truncated, and others cannot read it.
 		f, err := os.OpenFile(*auditLog, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 		if err != nil {
-			fmt.Fprintf(stderr, "infra-ontology serve-mcp: %v\n", err)
+			fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: %v\n", err)
 			return exitFailed
 		}
 		defer func() { _ = f.Close() }()
@@ -66,12 +66,12 @@ func runServeMCP(args []string, stdout, stderr io.Writer) int {
 	case err == nil:
 		return exitOK
 	case errors.Is(err, mcpserver.ErrNotVerified):
-		fmt.Fprintf(stderr, "infra-ontology serve-mcp: not serving: %v\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: not serving: %v\n", err)
 		return exitVerifyFailed
 	case errors.Is(err, query.ErrUnavailable):
-		fmt.Fprintf(stderr, "infra-ontology serve-mcp: unavailable: %v\nBuild the command without the noduckdb tag to serve a snapshot over MCP.\n", err)
+		fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: unavailable: %v\nBuild the command without the noduckdb tag to serve a snapshot over MCP.\n", err)
 		return exitFailed
 	}
-	fmt.Fprintf(stderr, "infra-ontology serve-mcp: %v\n", err)
+	fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: %v\n", err)
 	return exitFailed
 }

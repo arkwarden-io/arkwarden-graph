@@ -1,9 +1,9 @@
 {
-  "schema": "infraharvest/inventory/v1",
+  "schema": "arkwarden-import/inventory/v1",
   "run_id": "3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44",
   "generated_at": "2026-11-25T09:30:00Z",
   "tool": {
-    "name": "infraharvest",
+    "name": "arkwarden-import",
     "version": "0.9.0"
   },
   "cloud": "google",

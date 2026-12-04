@@ -69,7 +69,7 @@ func TestBuildFromStateAndInventory(t *testing.T) {
 	if counts[snapshot.Managed] != 17 || counts[snapshot.Missing] != 1 || counts[snapshot.Unmanaged] != 9 || counts[snapshot.OtherIaC] != 1 {
 		t.Errorf("statuses: %v", counts)
 	}
-	if !strings.Contains(l.Manifest.Limits, "Read from Terraform state and infraharvest inventories") ||
+	if !strings.Contains(l.Manifest.Limits, "Read from Terraform state and Arkwarden Import inventories") ||
 		strings.Contains(l.Manifest.Limits, "no live inventory was read") {
 		t.Errorf("limits: %s", l.Manifest.Limits)
 	}
@@ -99,7 +99,7 @@ func TestBuildFromInventoryAlone(t *testing.T) {
 	if l.Manifest.SourcesSummary.ByKind["state"] != 0 || l.Manifest.SourcesSummary.ByKind["inventory"] != 3 {
 		t.Errorf("sources: %+v", l.Manifest.SourcesSummary)
 	}
-	if !strings.HasPrefix(l.Manifest.Limits, "Read from infraharvest inventories only") {
+	if !strings.HasPrefix(l.Manifest.Limits, "Read from Arkwarden Import inventories only") {
 		t.Errorf("limits: %s", l.Manifest.Limits)
 	}
 }
@@ -132,7 +132,7 @@ func TestDropTagsFlags(t *testing.T) {
 func TestInventoryFlagErrors(t *testing.T) {
 	t.Chdir(t.TempDir())
 	bad := filepath.Join(t.TempDir(), "bad.json")
-	if err := os.WriteFile(bad, []byte(`{"schema":"infraharvest/graph/v1"}`), 0o644); err != nil {
+	if err := os.WriteFile(bad, []byte(`{"schema":"arkwarden-import/graph/v1"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	good := filepath.Join(inventoryDir, "gcp.inventory.json")
@@ -163,7 +163,7 @@ func TestInventoryFlagErrors(t *testing.T) {
 	}
 	l := loadSnapshot(t, filepath.Join(out, entries[0].Name()))
 	if l.Manifest.Status != snapshot.StatusPartial || len(l.Manifest.Coverage.FailedSources) != 1 ||
-		!strings.Contains(l.Manifest.Coverage.FailedSources[0].Reason, "is not infraharvest/inventory/v1") {
+		!strings.Contains(l.Manifest.Coverage.FailedSources[0].Reason, "is not arkwarden-import/inventory/v1") {
 		t.Errorf("manifest: %+v", l.Manifest)
 	}
 }
@@ -175,8 +175,8 @@ func TestPlantedSecretsInInventoryNeverReachAnOutputFile(t *testing.T) {
 	token := "gh" + "p_" + strings.Repeat("a1", 18)
 	url := "https://deploy:PLANTED-URL-PASSWORD@example.com/hook"
 	dir := t.TempDir()
-	v1 := `{"schema":"infraharvest/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
-	 "tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],
+	v1 := `{"schema":"arkwarden-import/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
+	 "tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],
 	 "attributes":{"master_password":"PLANTED-ATTRIBUTE-1"},
 	 "resources":[
 	  {"type":"aws_ssm_parameter","id":"` + token + `","account":"111111111111","status":"unmanaged","status_basis":"none"},
@@ -185,9 +185,9 @@ func TestPlantedSecretsInInventoryNeverReachAnOutputFile(t *testing.T) {
 	   "attributes":{"password":"PLANTED-ATTRIBUTE-2"},
 	   "tags":{"env":"prod","db_password":"PLANTED-TAG-1","token":"` + token + `","webhook":"` + url + `"}}],
 	 "redaction":{"tag_keys_dropped":[],"ids_hashed":false,"hash_alg":"hmac-sha256"}}`
-	ocsf := `{"schema":"infraharvest/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","ocsf_version":"1.9.0",
+	ocsf := `{"schema":"arkwarden-import/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","ocsf_version":"1.9.0",
 	 "redaction":{"tag_keys_dropped":[],"ids_hashed":false,"hash_alg":"hmac-sha256","addresses_dropped":false},
-	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"infraharvest","version":"0.9.0"}},
+	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"arkwarden-import","version":"0.9.0"}},
 	  "cloud":{"provider":"AWS","account":{"uid":"111111111111"},"region":"eu-west-1"},
 	  "resources":[{"type":"aws_instance","uid":"i-0bb1","name":"` + url + `","labels":["status:managed","status_basis:state"],
 	   "tags":[{"name":"api_key","value":"PLANTED-OCSF-TAG"},{"name":"env","value":"prod"}],

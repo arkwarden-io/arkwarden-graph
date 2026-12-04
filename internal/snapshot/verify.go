@@ -83,7 +83,7 @@ type Loaded struct {
 // is what was hashed: Dir can be changed between the hashing and a second
 // read, this folder is made by this process, readable by its user alone.
 func (l *Loaded) Materialize() (dir string, remove func(), err error) {
-	dir, err = os.MkdirTemp("", "infra-ontology-snapshot-")
+	dir, err = os.MkdirTemp("", "arkwarden-graph-snapshot-")
 	if err != nil {
 		return "", nil, err
 	}

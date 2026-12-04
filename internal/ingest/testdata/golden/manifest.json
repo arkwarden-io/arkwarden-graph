@@ -1,12 +1,12 @@
 {
-  "format": "infra-ontology/snapshot/v1",
+  "format": "arkwarden-graph/snapshot/v1",
   "format_minor": 3,
-  "snapshot_id": "c9d849bee3187570f05cbfb3a23fb231d61f5d9a51059db2901e39db7c7458ad",
+  "snapshot_id": "6b7a09ca22d636ca6430a1ab89cafa071f902c3ec82584b4ac08ea092ca51b9c",
   "parent_id": "",
   "label": "fixture",
   "created_at": "2026-11-25T12:00:00Z",
   "tool": {
-    "name": "infra-ontology",
+    "name": "arkwarden-graph",
     "version": "test"
   },
   "status": "ok",
@@ -14,23 +14,23 @@
     {
       "name": "edges",
       "file": "edges.parquet",
-      "sha256": "198c9ccb7a13ae5f8acad02c9397e3a8991844a4ab010fa44ac32f6ebc11a0fa",
+      "sha256": "205aa2c96e16d7c34e8010c5d137b64f5fe3e1a34e511347cb7888108c3d0acd",
       "rows": 59,
-      "schema": "infra-ontology/edge/v1"
+      "schema": "arkwarden-graph/edge/v1"
     },
     {
       "name": "nodes",
       "file": "nodes.parquet",
-      "sha256": "155b9c57013fe2f17e934b86b437e37cbeb39508573abbf16ad76127f313a577",
+      "sha256": "ee17e1afc2d0cebf7d210d4a52e78c585557e5f53e23ebb8776c189a756ee501",
       "rows": 37,
-      "schema": "infra-ontology/node/v1"
+      "schema": "arkwarden-graph/node/v1"
     },
     {
       "name": "sources",
       "file": "sources.parquet",
-      "sha256": "d2315bd144760033d381fe1e95858ac10ac7b01a50127b94eac7c9d037472ae5",
+      "sha256": "bceb7a86824eae9b6f2e7eda7ba439d5b6f48e0d12296afafaec499acab26ef6",
       "rows": 5,
-      "schema": "infra-ontology/source/v1"
+      "schema": "arkwarden-graph/source/v1"
     }
   ],
   "sources_summary": {

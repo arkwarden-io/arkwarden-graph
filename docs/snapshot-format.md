@@ -3,7 +3,7 @@
 A snapshot is one immutable folder that says what exists, what Terraform manages and what depends on what, with no attribute values. This page is the map of the format; the schemas under [`schemas/`](../schemas/README.md) are the contract, and [architecture.md](architecture.md#the-snapshot) says how the writer works.
 
 ```text
-20261125T101500Z-99688f074a1d/
+20261125T101500Z-ea76ef62542f/
   manifest.json
   nodes.parquet
   edges.parquet
@@ -19,7 +19,7 @@ The folder is named by the creation time (UTC) and the first twelve characters o
 
 | Member | Holds |
 | --- | --- |
-| `format`, `format_minor` | `infra-ontology/snapshot/v1` and the minor version the writer used |
+| `format`, `format_minor` | `arkwarden-graph/snapshot/v1` and the minor version the writer used |
 | `snapshot_id` | the content hash of the manifest (below) |
 | `parent_id`, `label` | the snapshot this one follows (the default for `diff`), and a name |
 | `created_at`, `tool` | when it was made, and the program and its version. The writer is given the time and does not read the clock |
@@ -57,7 +57,7 @@ So a resource keeps its `node_id` as long as its identity does, and `diff` joins
 
 - **Content-addressed.** The snapshot ID is the SHA-256 of the manifest with its `snapshot_id` member removed, in canonical form (member names sorted, no white space). The manifest holds the SHA-256 of every table file, so a change to any byte of any table changes the ID.
 - **Stable bytes.** The same rows give the same files in whatever order they arrive: rows are sorted, times are in UTC, sets in the manifest are sorted, and the Parquet writer's settings are fixed (one row group, no compression, plain pages, no timestamp or file name in the metadata). A golden snapshot pins the bytes (`make golden`).
-- **Verify.** `infra-ontology snapshot verify <dir>` checks, offline, that the format is one this build reads, that the ID is the hash of the manifest, that every table is there with the hash, row count and row schema the manifest states, that no other table is there, and that the rows are consistent: unique IDs, every edge between two nodes, every row citing a source. It exits 4 if any check fails and lists every problem.
+- **Verify.** `arkwarden-graph snapshot verify <dir>` checks, offline, that the format is one this build reads, that the ID is the hash of the manifest, that every table is there with the hash, row count and row schema the manifest states, that no other table is there, and that the rows are consistent: unique IDs, every edge between two nodes, every row citing a source. It exits 4 if any check fails and lists every problem.
 - **Limits on reading.** A snapshot is read whole, so a reader refuses what is too large before it reads or decodes it: `manifest.json` over 16 MiB, a Parquet file over 512 MiB, or a table over 5,000,000 rows (the Parquet footer's count is checked first). Each is a failed `verify` that says which limit. A file of the snapshot that is a symbolic link, a directory or a device is refused too, not followed. The limits are fixed in the reader, well above what an estate this tool writes comes to, and have no flag.
 
 ## Signing

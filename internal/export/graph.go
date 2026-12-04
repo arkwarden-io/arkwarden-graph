@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package export writes a snapshot as a document another tool reads. Today
-// that is infraharvest's graph/v1, which Terragram's renderer draws. The
+// that is Arkwarden Import's graph/v1, which Arkwarden Diagram's renderer draws. The
 // export is lossy by design and never writes more than the snapshot says it
 // may: hashed addresses stay hashed, dropped ones stay dropped.
 package export
@@ -22,7 +22,7 @@ import (
 )
 
 // GraphSchema is the value of the schema member of a graph/v1 document.
-const GraphSchema = "infraharvest/graph/v1"
+const GraphSchema = "arkwarden-import/graph/v1"
 
 // The kinds of a graph/v1 node.
 const (
@@ -86,7 +86,7 @@ type Redaction struct {
 	Addresses string `json:"addresses"`
 }
 
-// Graph is a graph/v1 document (infraharvest/graph/v1).
+// Graph is a graph/v1 document (arkwarden-import/graph/v1).
 type Graph struct {
 	Schema      string        `json:"schema"`
 	RunID       string        `json:"run_id"`

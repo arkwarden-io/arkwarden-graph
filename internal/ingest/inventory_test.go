@@ -250,7 +250,7 @@ func TestInventoryTagsPassTheSecretDetectors(t *testing.T) {
 
 func TestInventoryAlone(t *testing.T) {
 	res := buildBoth(t, nil, inventoryReads(t))
-	if !strings.HasPrefix(res.Limits, "Read from infraharvest inventories only: no Terraform state was read") {
+	if !strings.HasPrefix(res.Limits, "Read from Arkwarden Import inventories only: no Terraform state was read") {
 		t.Errorf("limits: %s", res.Limits)
 	}
 	for _, n := range res.Tables.Nodes {
@@ -293,9 +293,9 @@ func TestInventorySources(t *testing.T) {
 	}
 	sort.Strings(got)
 	want := []string{
-		"testdata/inventory/aws.inventory.json|file|infraharvest|0.9.0|2026-11-25T09:30:00Z|ok",
-		"testdata/inventory/azure.ocsf-inventory.json|file|infraharvest|0.9.0|2026-11-25T10:00:00Z|ok",
-		"testdata/inventory/gcp.inventory.json|file|infraharvest|0.9.0|2026-11-25T09:30:00Z|ok",
+		"testdata/inventory/aws.inventory.json|file|arkwarden-import|0.9.0|2026-11-25T09:30:00Z|ok",
+		"testdata/inventory/azure.ocsf-inventory.json|file|arkwarden-import|0.9.0|2026-11-25T10:00:00Z|ok",
+		"testdata/inventory/gcp.inventory.json|file|arkwarden-import|0.9.0|2026-11-25T09:30:00Z|ok",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("sources:\n%s", strings.Join(got, "\n"))
@@ -313,14 +313,14 @@ func TestBadInventoryIsAFailedSource(t *testing.T) {
 	}
 	good := filepath.Join("testdata", "inventory", "gcp.inventory.json")
 	bad := []struct{ name, content, reason string }{
-		{"graph.json", `{"schema":"infraharvest/graph/v1","nodes":[]}`, "is not infraharvest/inventory/v1 or infraharvest/ocsf-inventory/v1"},
+		{"graph.json", `{"schema":"arkwarden-import/graph/v1","nodes":[]}`, "is not arkwarden-import/inventory/v1 or arkwarden-import/ocsf-inventory/v1"},
 		{"none.json", `{"nodes":[]}`, "no schema member"},
 		{"text.json", `not json`, "not JSON of the expected shape"},
 		{"two.json", `{"schema":"x"} {}`, "data after the JSON document"},
-		{"status.json", `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","cloud":"aws","resources":[{"type":"aws_vpc","id":"v","account":"1","status":"mine"}]}`, `status "mine"`},
-		{"cloud.json", `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","cloud":"ibm","resources":[]}`, `cloud "ibm"`},
-		{"noid.json", `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","cloud":"aws","resources":[{"type":"aws_vpc","account":"1","status":"managed"}]}`, "a type and an id are required"},
-		{"time.json", `{"schema":"infraharvest/inventory/v1","generated_at":"yesterday","cloud":"aws","resources":[]}`, "generated_at"},
+		{"status.json", `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","cloud":"aws","resources":[{"type":"aws_vpc","id":"v","account":"1","status":"mine"}]}`, `status "mine"`},
+		{"cloud.json", `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","cloud":"ibm","resources":[]}`, `cloud "ibm"`},
+		{"noid.json", `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","cloud":"aws","resources":[{"type":"aws_vpc","account":"1","status":"managed"}]}`, "a type and an id are required"},
+		{"time.json", `{"schema":"arkwarden-import/inventory/v1","generated_at":"yesterday","cloud":"aws","resources":[]}`, "generated_at"},
 	}
 	paths := []string{good}
 	for _, b := range bad {
@@ -356,7 +356,7 @@ func TestBadInventoryIsAFailedSource(t *testing.T) {
 }
 
 func TestInventoryThatCountsFailedImportsIsPartial(t *testing.T) {
-	doc := `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws",
+	doc := `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws",
 	  "resources":[{"type":"aws_vpc","id":"vpc-1","account":"111111111111","status":"unmanaged","status_basis":"none"}],
 	  "coverage":{"totals":{"failed":3}}}`
 	p := filepath.Join(t.TempDir(), "i.json")
@@ -370,7 +370,7 @@ func TestInventoryThatCountsFailedImportsIsPartial(t *testing.T) {
 }
 
 func TestHashedInventoryCannotBeMatchedToState(t *testing.T) {
-	doc := `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws",
+	doc := `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws",
 	  "resources":[{"type":"aws_vpc","id":"` + strings.Repeat("ab", 32) + `","account":"111111111111","status":"unmanaged","status_basis":"none"},
 	   {"type":"aws_vpc","id":"` + strings.Repeat("cd", 32) + `","account":"111111111111","status":"managed","status_basis":"state"}],
 	  "redaction":{"tag_keys_dropped":[],"ids_hashed":true,"hash_alg":"hmac-sha256"}}`
@@ -418,7 +418,7 @@ func writeFilesWith(t *testing.T, res Result) map[string][]byte {
 	t.Helper()
 	s, err := snapshot.Build(res.Tables, snapshot.BuildOptions{
 		CreatedAt: opts.CollectedAt, Label: "fixture", Limits: res.Limits, Redaction: res.Redaction,
-		Tool: snapshot.Tool{Name: "infra-ontology", Version: "test"},
+		Tool: snapshot.Tool{Name: "arkwarden-graph", Version: "test"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -495,8 +495,8 @@ func TestPlantedSecretsInAnInventoryAreNotKept(t *testing.T) {
 	token := "gh" + "p_" + strings.Repeat("a1", 18)
 	pw := "https://deploy:PLANTED-URL-PASSWORD@example.com/x"
 	q := "https://example.com/hook?token=PLANTED-QUERY-TOKEN"
-	v1 := `{"schema":"infraharvest/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
-	 "tool":{"name":"infraharvest","version":"` + token + `"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],
+	v1 := `{"schema":"arkwarden-import/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
+	 "tool":{"name":"arkwarden-import","version":"` + token + `"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],
 	 "attributes":{"password":"PLANTED-ATTRIBUTE-1"},
 	 "resources":[
 	  {"type":"aws_ssm_parameter","id":"` + token + `","account":"111111111111","status":"unmanaged","status_basis":"none"},
@@ -509,9 +509,9 @@ func TestPlantedSecretsInAnInventoryAreNotKept(t *testing.T) {
 	  {"type":"` + token + `","id":"i-0aa4","account":"111111111111","status":"unmanaged","status_basis":"none"},
 	  {"type":"aws_instance","id":"i-0aa2","account":"111111111111","status":"managed","status_basis":"state","name":"web 2","tags":{"` + token + `":"x","secret_key":"PLANTED-TAG-KEY-2"}}],
 	 "redaction":{"tag_keys_dropped":["` + token + `"],"ids_hashed":false,"hash_alg":"hmac-sha256"},"coverage":{"totals":{"failed":0}}}`
-	ocsf := `{"schema":"infraharvest/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","ocsf_version":"1.9.0",
+	ocsf := `{"schema":"arkwarden-import/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","ocsf_version":"1.9.0",
 	 "redaction":{"tag_keys_dropped":[],"ids_hashed":false,"hash_alg":"hmac-sha256","addresses_dropped":false},
-	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"infraharvest","version":"0.9.0"}},
+	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"arkwarden-import","version":"0.9.0"}},
 	  "cloud":{"provider":"AWS","account":{"uid":"111111111111"},"region":"eu-west-1"},
 	  "unmapped":{"password":"PLANTED-OCSF-EXTRA"},
 	  "resources":[{"type":"aws_instance","uid":"i-0bb1","name":"` + pw + `","labels":["status:unmanaged","status_basis:none"],

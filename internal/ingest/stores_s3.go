@@ -5,7 +5,7 @@
 
 package ingest
 
-import "github.com/IgnatG/infraharvest/pkg/tfstate/stores/s3"
+import "github.com/arkwarden-io/arkwarden-import/pkg/tfstate/stores/s3"
 
 func init() {
 	stores.S3 = s3.New

@@ -1,6 +1,6 @@
 # Who can read or write a resource
 
-`infra-ontology snapshot build --iam-lens FILE` adds `can_read` and `can_write` edges from the results of [iam-lens](https://github.com/act-security-labs/iam-lens), a separate tool that evaluates the IAM policies of an AWS estate that [iam-collect](https://github.com/act-security-labs/iam-collect) downloaded. infra-ontology never runs iam-lens, never reads the IAM data and calls no cloud API for this: it reads a file you made, and nothing else. iam-lens is AGPL-3.0 and a separate program; nothing of it is bundled or linked here.
+`arkwarden-graph snapshot build --iam-lens FILE` adds `can_read` and `can_write` edges from the results of [iam-lens](https://github.com/act-security-labs/iam-lens), a separate tool that evaluates the IAM policies of an AWS estate that [iam-collect](https://github.com/act-security-labs/iam-collect) downloaded. arkwarden-graph never runs iam-lens, never reads the IAM data and calls no cloud API for this: it reads a file you made, and nothing else. iam-lens is AGPL-3.0 and a separate program; nothing of it is bundled or linked here.
 
 **What `can_read` and `can_write` mean.** They mean only that iam-lens classes an action the principal is allowed as Read or List (`can_read`), or as Write, Tagging or Permissions management (`can_write`). They do not mean the principal can read or write the data in the resource: iam-lens's Read level includes metadata such as `s3:GetBucketLocation`, and its Write level includes `lambda:InvokeFunction`, `kms:Decrypt`, `sns:Publish`, `sqs:SendMessage` and `iam:PassRole`. The mapping is by access level alone, and the manifest's `limits` says so.
 
@@ -15,7 +15,7 @@ while read -r arn; do
   iam-lens who-can --resource "$arn" | jq -c --arg r "$arn" '{resource: $r, result: .}'
 done < arns.txt > who-can.jsonl
 
-infra-ontology snapshot build \
+arkwarden-graph snapshot build \
   --state s3://acme-tfstate/prod/ \
   --iam-lens who-can.jsonl
 ```
@@ -52,7 +52,7 @@ The resource must be an ARN of an AWS resource the snapshot holds, concrete (no 
 
 ## What it does not say
 
-An edge says iam-lens judged the principal allowed on the IAM data it was given, when it ran: that data is not in the snapshot and may be older than the rest of it. infra-ontology does not check the judgement, and the file is as trustworthy as the person who made it. A snapshot has no way to tell that a file was not edited.
+An edge says iam-lens judged the principal allowed on the IAM data it was given, when it ran: that data is not in the snapshot and may be older than the rest of it. Arkwarden Graph does not check the judgement, and the file is as trustworthy as the person who made it. A snapshot has no way to tell that a file was not edited.
 
 ## Caps
 

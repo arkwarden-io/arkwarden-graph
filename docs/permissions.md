@@ -1,6 +1,6 @@
 # Permissions
 
-What each source needs to be read, and no more. infra-ontology only reads: no permission below creates, changes or deletes anything, and none is needed for locking, because the command takes no state lock. Credentials come from the environment's default chains, never from a flag's value ([security.md](security.md)).
+What each source needs to be read, and no more. Arkwarden Graph only reads: no permission below creates, changes or deletes anything, and none is needed for locking, because the command takes no state lock. Credentials come from the environment's default chains, never from a flag's value ([security.md](security.md)).
 
 State holds secrets, so the identity that reads it can see them even though the tool drops them. Give it a role of its own, scoped to the state it needs, and run it where reading that state is acceptable.
 
@@ -18,7 +18,7 @@ Only `snapshot build` reads a backend. `query`, `diff`, `verify`, `export` and `
 
 ## iam-lens results
 
-`--iam-lens` reads a file of `iam-lens who-can` results (see [access.md](access.md)); infra-ontology itself calls no cloud API for it and never runs iam-lens. The IAM data iam-lens evaluates is downloaded by iam-collect, with its own read-only access, which is described in its documentation.
+`--iam-lens` reads a file of `iam-lens who-can` results (see [access.md](access.md)); Arkwarden Graph itself calls no cloud API for it and never runs iam-lens. The IAM data iam-lens evaluates is downloaded by iam-collect, with its own read-only access, which is described in its documentation.
 
 ## Local files
 
@@ -70,4 +70,4 @@ The reader calls the workspace API of the host (`app.terraform.io`, or `?host=` 
 
 ## A live inventory
 
-`--inventory` reads the files infraharvest exports (`inventory/v1` and `ocsf-inventory/v1`); infra-ontology itself calls no cloud API for it. The read-only access infraharvest needs to make those files is described in [its permissions documentation](https://github.com/IgnatG/infraharvest/blob/main/docs/permissions.md).
+`--inventory` reads the files Arkwarden Import exports (`inventory/v1` and `ocsf-inventory/v1`); Arkwarden Graph itself calls no cloud API for it. The read-only access Arkwarden Import needs to make those files is described in [its permissions documentation](https://github.com/arkwarden-io/arkwarden-import/blob/main/docs/permissions.md).

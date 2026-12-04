@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -133,12 +133,12 @@ func TestHashIDsWritesAHashedSnapshot(t *testing.T) {
 	if loadSnapshot(t, dir3).Manifest.SnapshotID == id {
 		t.Error("another key gives the same snapshot")
 	}
-	// The variable of this tool comes before infraharvest's.
+	// The variable of this tool comes before Arkwarden Import's.
 	t.Setenv(keyEnv, hashKey)
 	t.Setenv(secretscan.KeyEnv, hashKey+"-other")
 	_, dir4, _, _ := buildState(t, hashArgs("--hash-ids")...)
 	if loadSnapshot(t, dir4).Manifest.SnapshotID != id {
-		t.Error("INFRAHARVEST_EXPORT_KEY wins over INFRA_ONTOLOGY_KEY")
+		t.Error("ARKWARDEN_IMPORT_EXPORT_KEY wins over ARKWARDEN_GRAPH_KEY")
 	}
 }
 

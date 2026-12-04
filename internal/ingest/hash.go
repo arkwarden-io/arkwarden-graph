@@ -10,13 +10,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
 
 // HashAlgorithm is what the manifest says a hashed snapshot was hashed with:
-// the HMAC-SHA256 of infraharvest export --hash-ids, which gives the same
+// the HMAC-SHA256 of arkwarden-import export --hash-ids, which gives the same
 // hash for the same key.
 const HashAlgorithm = "hmac-sha256"
 

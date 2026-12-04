@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/infra-ontology/schemas/node-v1.schema.json",
-  "title": "infra-ontology node, v1",
+  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/node-v1.schema.json",
+  "title": "arkwarden-graph node, v1",
   "description": "One row of nodes.parquet, in its JSON Lines form: one real thing (a resource, a module call, a state root, an account or a placeholder for something referenced but not read). It carries identifiers, never attribute values. Empty optional strings are omitted.",
   "type": "object",
   "additionalProperties": false,

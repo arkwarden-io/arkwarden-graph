@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -169,8 +169,8 @@ func TestStateTagsAreHashedWithTheIDs(t *testing.T) {
 func writeInventory(t *testing.T, resources string) []InventoryRead {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "aws.inventory.json")
-	doc := `{"schema":"infraharvest/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
-	 "tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],"resources":[` + resources + `]}`
+	doc := `{"schema":"arkwarden-import/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
+	 "tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],"resources":[` + resources + `]}`
 	if err := os.WriteFile(p, []byte(doc), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -364,9 +364,9 @@ func TestHashIDsHashesTagsHoldingTheARN(t *testing.T) {
 // ARN (uid) and the import ID is its URL (uid_alt), with tags that hold the ARN.
 func ocsfInventoryReads(t *testing.T, arn, url string) []InventoryRead {
 	t.Helper()
-	doc := `{"schema":"infraharvest/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","ocsf_version":"1.9.0",
+	doc := `{"schema":"arkwarden-import/ocsf-inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","ocsf_version":"1.9.0",
 	 "redaction":{"tag_keys_dropped":[],"ids_hashed":false,"hash_alg":"hmac-sha256","addresses_dropped":false},
-	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"infraharvest","version":"0.9.0"}},
+	 "events":[{"time":1795600800000,"metadata":{"product":{"name":"arkwarden-import","version":"0.9.0"}},
 	  "cloud":{"provider":"AWS","account":{"uid":"111111111111"},"region":"eu-west-1"},
 	  "resources":[{"type":"aws_sqs_queue","uid":"` + arn + `","uid_alt":"` + url + `","labels":["status:unmanaged","status_basis:none"],
 	   "tags":[{"name":"queue_arn","value":"` + arn + `"},{"name":"owner","value":"platform"},{"name":"` + arn + `","value":"1"}]}]}]}`
@@ -388,8 +388,8 @@ func ocsfInventoryReads(t *testing.T, arn, url string) []InventoryRead {
 func TestInventoryDropsApplyToJoinedStateTags(t *testing.T) {
 	write := func(redaction string) []InventoryRead {
 		p := filepath.Join(t.TempDir(), "aws.inventory.json")
-		doc := `{"schema":"infraharvest/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
-		 "tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],"resources":[
+		doc := `{"schema":"arkwarden-import/inventory/v1","run_id":"3f1c0b6e-8a52-4d3e-9f10-2c6a7d1e5b44","generated_at":"2026-11-25T09:30:00Z",
+		 "tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],"resources":[
 		 {"type":"aws_instance","id":"i-0f00aa11","account":"111111111111","region":"eu-west-1","status":"managed","status_basis":"state"}],
 		 "redaction":` + redaction + `}`
 		if err := os.WriteFile(p, []byte(doc), 0o600); err != nil {

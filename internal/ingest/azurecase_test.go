@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -56,7 +56,7 @@ func caseInventory(key []byte) []InventoryRead {
 		return s
 	}
 	inv := Inventory{
-		Location: "case.inventory.json", Schema: SchemaInventory, Tool: "infraharvest", IDsHashed: key != nil,
+		Location: "case.inventory.json", Schema: SchemaInventory, Tool: "arkwarden-import", IDsHashed: key != nil,
 		Resources: []Resource{
 			{Cloud: "azure", Type: "azurerm_resource_group", ID: id(invRG), Status: "unmanaged", Basis: "none"},
 			{Cloud: "azure", Type: "azurerm_management_group", ID: id(invMG), Status: "unmanaged", Basis: "none"},

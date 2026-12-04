@@ -6,7 +6,7 @@ There is no release yet. Once there is, only the latest release gets security fi
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately, and don't open a public issue. Use GitHub's private vulnerability reporting: [report a vulnerability](https://github.com/arkwarden-io/arkwarden-graph/security/advisories/new) (the repository's **Security → Report a vulnerability**), or email [contact@infraweaver.io](mailto:contact@infraweaver.io).
+Please report vulnerabilities privately, and don't open a public issue. Use GitHub's private vulnerability reporting: [report a vulnerability](https://github.com/arkwarden-io/arkwarden-graph/security/advisories/new) (the repository's **Security → Report a vulnerability**), or email [contact@arkwarden.io](mailto:contact@arkwarden.io).
 
 Include the affected version or commit, how to reproduce the issue, and its impact.
 

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
-	"github.com/IgnatG/infraharvest/pkg/tfstate"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -57,7 +57,7 @@ func missingState(t *testing.T, instances []string, vnets ...string) []Read {
 // given IDs in eu-west-1 and counts nothing as failed or skipped.
 func awsListing(ids ...string) Inventory {
 	inv := Inventory{
-		Location: "aws.inventory.json", Schema: SchemaInventory, Tool: "infraharvest",
+		Location: "aws.inventory.json", Schema: SchemaInventory, Tool: "arkwarden-import",
 		Scopes: []string{missScope},
 		Coverage: &Coverage{
 			Scopes: map[string]Counts{missScope: {}}, Types: map[string]Counts{"aws_instance": {}},
@@ -261,7 +261,7 @@ const (
 func azureListing(ids ...string) Inventory {
 	scope := "azure/" + strings.ToLower(vnetSub) + "/global"
 	inv := Inventory{
-		Location: "azure.inventory.json", Schema: SchemaInventory, Tool: "infraharvest", Scopes: []string{scope},
+		Location: "azure.inventory.json", Schema: SchemaInventory, Tool: "arkwarden-import", Scopes: []string{scope},
 		Coverage: &Coverage{
 			Scopes: map[string]Counts{scope: {}}, Types: map[string]Counts{"azurerm_virtual_network": {}},
 			ScopeDone: map[string]ScopeDone{scope: {Complete: true, Types: map[string]bool{"azurerm_virtual_network": true}}},
@@ -303,7 +303,7 @@ func TestAzureIDsOfAnotherCaseJoinAndAreNotMissing(t *testing.T) {
 // key, "" for a document without one) and the given filters member ("" for a
 // document without one, as an earlier release wrote).
 func docOf(coverage, filters string) string {
-	doc := `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws",
+	doc := `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z","tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws",
 	 "scopes":["` + missScope + `"],
 	 "resources":[
 	  {"type":"aws_instance","id":"i-0001","account":"` + missAcct + `","region":"` + missRegion + `","status":"unmanaged","status_basis":"none"},

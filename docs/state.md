@@ -1,9 +1,9 @@
 # Reading Terraform state
 
-`infra-ontology snapshot build --state LOCATION` reads Terraform or OpenTofu state into a snapshot. It uses [infraharvest](https://github.com/IgnatG/infraharvest)'s `pkg/tfstate`, so it reads state the way infraharvest does: no `terraform init`, no plan, no Terraform binary, only the credentials of the store. It is the only command that reads a backend; `query`, `diff`, `verify` and `serve-mcp` read local files.
+`arkwarden-graph snapshot build --state LOCATION` reads Terraform or OpenTofu state into a snapshot. It uses [Arkwarden Import](https://github.com/arkwarden-io/arkwarden-import)'s `pkg/tfstate`, so it reads state the way Arkwarden Import does: no `terraform init`, no plan, no Terraform binary, only the credentials of the store. It is the only command that reads a backend; `query`, `diff`, `verify` and `serve-mcp` read local files.
 
 ```sh
-infra-ontology snapshot build \
+arkwarden-graph snapshot build \
   --state s3://acme-tfstate/prod/ \
   --state gs://acme-gcs-state/dns \
   --state azblob://acmestate/tfstate/hub \
@@ -12,7 +12,7 @@ infra-ontology snapshot build \
   --label prod
 ```
 
-`--state` can be given as many times as you like. `--out DIR` says where the snapshot folder goes (default `./.infra-ontology/snapshots/`), `--label` names the snapshot, `--parent ID` names the snapshot it follows, and `--created-at` fixes the time (RFC 3339) for a repeatable build. `--from-json` stays, as a path for tests; it cannot be mixed with `--state`.
+`--state` can be given as many times as you like. `--out DIR` says where the snapshot folder goes (default `./.arkwarden-graph/snapshots/`), `--label` names the snapshot, `--parent ID` names the snapshot it follows, and `--created-at` fixes the time (RFC 3339) for a repeatable build. `--from-json` stays, as a path for tests; it cannot be mixed with `--state`.
 
 ## Locations
 
@@ -41,7 +41,7 @@ Everything else is dropped while the state is read.
 
 Tags go through the same filter as an inventory's ([inventory.md](inventory.md#what-a-snapshot-keeps)): a tag is dropped when its key names a secret, or its key or value has a credential's format or looks random enough to be one, and `--drop-tag KEY` and `--drop-tags` apply. The dropped keys are listed in `redaction.tag_keys_dropped` and `limits` counts the tags. Where a resource is in a state and in an inventory, the node has the inventory's tags if the inventory has any, whole and not mixed with the state's (the inventory is what the cloud holds now); the state's tags stay for a resource the inventory has none for, and for one no inventory lists, except what the inventory's export dropped: with `all_tags_dropped` the state's tags of the resources joined to that inventory go too, and the keys in its `tag_keys_dropped` are removed from them. `redaction.all_tags_dropped` is therefore true only when no node in the snapshot has a tag.
 
-Two more rules keep a value out that is not an identifier. The `id` of a `random_*` resource is a generated value (`random_string`'s id is its result), so it is not kept, and nor are the ids of the `http`, `external`, `local`, `null`, `time`, `archive` and `tls` providers, which are free text (the URL `data.http` read, whatever an `external` program printed). And an `id` or ARN that has, or holds, the format of a credential, as found by infraharvest's `pkg/secretscan`, or that is a URL with a user name, a password or a query parameter, is not kept either: the instance is identified by its address instead, and the manifest's `limits` counts them. Locations also go through the secret detectors: a user name or password in a URL, a query parameter other than `region`, `profile`, `workspace_key_prefix` and `host`, and any part that has a credential's format are removed from the `location` of a source, a state root's name and an error's reason.
+Two more rules keep a value out that is not an identifier. The `id` of a `random_*` resource is a generated value (`random_string`'s id is its result), so it is not kept, and nor are the ids of the `http`, `external`, `local`, `null`, `time`, `archive` and `tls` providers, which are free text (the URL `data.http` read, whatever an `external` program printed). And an `id` or ARN that has, or holds, the format of a credential, as found by Arkwarden Import's `pkg/secretscan`, or that is a URL with a user name, a password or a query parameter, is not kept either: the instance is identified by its address instead, and the manifest's `limits` counts them. Locations also go through the secret detectors: a user name or password in a URL, a query parameter other than `region`, `profile`, `workspace_key_prefix` and `host`, and any part that has a credential's format are removed from the `location` of a source, a state root's name and an error's reason.
 
 A test builds a snapshot from states that hold planted secrets in attributes, outputs and `terraform_remote_state` configuration, and fails if any of them is in any file the command writes, or on its output.
 
@@ -50,7 +50,7 @@ A test builds a snapshot from states that hold planted secrets in attributes, ou
 | In the state | In the snapshot |
 | --- | --- |
 | a state | a `sources` row (backend, location, workspace, serial, lineage, Terraform version, the time it was read) and a `state_root` node |
-| a resource instance or data source | a `resource` node: the Terraform type the infraharvest catalogue knows it by (`aws_alb` is `aws_lb`), the `id` as `native_id`, the ARN or resource path as `arn_or_path`, and the cloud, account and region its ARN, ID or identity gives. Azure resource IDs are folded to lower case. A resource managed by the state is `managed`; what a data source reads is `unknown` |
+| a resource instance or data source | a `resource` node: the Terraform type the Arkwarden Import catalogue knows it by (`aws_alb` is `aws_lb`), the `id` as `native_id`, the ARN or resource path as `arn_or_path`, and the cloud, account and region its ARN, ID or identity gives. Azure resource IDs are folded to lower case. A resource managed by the state is `managed`; what a data source reads is `unknown` |
 | the instance's state | a `defined_in` edge to the state root (`state_membership`, observed) |
 | `dependencies` | a `depends_on` edge (`state_dependency`, observed). A dependency has no instance key, so it reaches every instance of `count` and `for_each`, and a dependency on a module reaches the module call. Where a resource of many instances depends on one of many, so that the pairs would be more than 64, the edges are one, from the first instance to the first, `state_dependency_group` and `computed`: the state names the resources, not which instance needs which. A state is read up to 200,000 instances and makes up to 1,000,000 `depends_on` edges; what is past a cap is counted in `limits` and left out |
 | a module path | a `module_call` node for each call, and `contained_in` edges (`module_containment`, computed) from a resource to its module call, a call to the call around it, and a top-level call to the state root |
@@ -89,23 +89,23 @@ With `--hash-ids`, the native ID, ARN and name of a placeholder are hashed with 
 `--hash-ids` hashes what a snapshot says about where things are and what they are called, so that a snapshot can leave the machine that read the state:
 
 ```sh
-export INFRA_ONTOLOGY_KEY=$(openssl rand -hex 32)      # or --hash-key-file FILE
-infra-ontology snapshot build --state s3://acme-tfstate/prod/ --hash-ids
+export ARKWARDEN_GRAPH_KEY=$(openssl rand -hex 32)      # or --hash-key-file FILE
+arkwarden-graph snapshot build --state s3://acme-tfstate/prod/ --hash-ids
 ```
 
-The key stays with you. It comes from the file `--hash-key-file` names or, without one, from `INFRA_ONTOLOGY_KEY` (`INFRAHARVEST_EXPORT_KEY`, which `infraharvest export` reads, is the fallback, so one key serves both tools). It must be 16 bytes or more. `--hash-ids` without a key is a usage error (2), and so is `--hash-key-file` without `--hash-ids` and `--hash-ids` with `--from-json`. The key is never written: not to the snapshot, not to the manifest (which records the algorithm, `hmac-sha256`, and no fingerprint of the key), not to standard output or error.
+The key stays with you. It comes from the file `--hash-key-file` names or, without one, from `ARKWARDEN_GRAPH_KEY` (`ARKWARDEN_IMPORT_EXPORT_KEY`, which `arkwarden-import export` reads, is the fallback, so one key serves both tools). It must be 16 bytes or more. `--hash-ids` without a key is a usage error (2), and so is `--hash-key-file` without `--hash-ids` and `--hash-ids` with `--from-json`. The key is never written: not to the snapshot, not to the manifest (which records the algorithm, `hmac-sha256`, and no fingerprint of the key), not to standard output or error.
 
-What is hashed, as the HMAC-SHA256 in hexadecimal that `infraharvest export --hash-ids` writes for the same key (`pkg/secretscan`):
+What is hashed, as the HMAC-SHA256 in hexadecimal that `arkwarden-import export --hash-ids` writes for the same key (`pkg/secretscan`):
 
 | Hashed | Where |
 | --- | --- |
-| `native_id`, `arn_or_path`, `name` | `nodes`. A resource's ID is hashed as the state wrote it, so it is the hash an infraharvest export made with the same key has for the same ID |
+| `native_id`, `arn_or_path`, `name` | `nodes`. A resource's ID is hashed as the state wrote it, so it is the hash an arkwarden-import export made with the same key has for the same ID |
 | `address`, `module`, `root` | `nodes`: Terraform addresses, module paths and the location of the state a node is in |
 | `location`, `workspace` | `sources`: where a state or an inventory file was read from, and the workspace its location names |
 | `document_sha256` | `sources`: it hashes what was read, so it is keyed too |
 | `node_id`, `source_id` | the HMAC of the node's kind, cloud, account, region, type and hashed native ID, and an identifier made from the hashed location. `edge_id` is the SHA-256 of an edge's kind and its two (hashed) ends |
 
-Types, accounts, regions, kinds, statuses, counts and times stay readable, as in infraharvest. So do a state's serial, Terraform version and lineage, which is a random UUID. The tags of a state and of an inventory go through infraharvest's tag filter with the key, so a `Name` tag, or a tag whose value is or holds an ID or a name, is hashed too, and a tag whose key names the resource is dropped. The filter only looks for the ID and the name, so a second pass looks for the node's other identifiers (its ARN, its cloud path, the ID a cloud gives it, as for an SQS queue whose ID is its URL and whose ARN is another value): a tag whose value holds one, in any case, with at least four characters, is hashed the way the node's own ARN or path is, so the two are the same value, and a tag whose key holds one is dropped and not listed. The same holds for the tags of an inventory that did not hash its own IDs; one that did has hashed them upstream. A last pass over every tag, once the snapshot is whole, hashes (with the same key, so that it joins) any value that has the shape of a cloud identifier: an ARN, an Azure resource ID or a Google resource name (`projects/…`), a 12-digit account number, a UUID, a `<prefix>-<hex>` ID such as `vpc-0abc…`, a URL or bucket path (`s3://…`), or the host of a cloud endpoint; and any value that is or holds, as a whole word, a state location, a module path or the ID or ARN of any node of the snapshot. A tag whose key has such a shape is dropped and not listed. Such a value may be hashed without being an identifier (a 12-digit cost-centre number, say): `limits` counts them. This holds for inventories that hashed their own IDs too, since an export does not hash the other identifiers in its tags. A `terraform_remote_state` read from a state that is not in the snapshot is an `external` node with a hashed name, and `limits` does not list its location. The reason a source could not be read is replaced by a fixed text, since an error message holds paths and names; the source's status and hashed location remain.
+Types, accounts, regions, kinds, statuses, counts and times stay readable, as in Arkwarden Import. So do a state's serial, Terraform version and lineage, which is a random UUID. The tags of a state and of an inventory go through Arkwarden Import's tag filter with the key, so a `Name` tag, or a tag whose value is or holds an ID or a name, is hashed too, and a tag whose key names the resource is dropped. The filter only looks for the ID and the name, so a second pass looks for the node's other identifiers (its ARN, its cloud path, the ID a cloud gives it, as for an SQS queue whose ID is its URL and whose ARN is another value): a tag whose value holds one, in any case, with at least four characters, is hashed the way the node's own ARN or path is, so the two are the same value, and a tag whose key holds one is dropped and not listed. The same holds for the tags of an inventory that did not hash its own IDs; one that did has hashed them upstream. A last pass over every tag, once the snapshot is whole, hashes (with the same key, so that it joins) any value that has the shape of a cloud identifier: an ARN, an Azure resource ID or a Google resource name (`projects/…`), a 12-digit account number, a UUID, a `<prefix>-<hex>` ID such as `vpc-0abc…`, a URL or bucket path (`s3://…`), or the host of a cloud endpoint; and any value that is or holds, as a whole word, a state location, a module path or the ID or ARN of any node of the snapshot. A tag whose key has such a shape is dropped and not listed. Such a value may be hashed without being an identifier (a 12-digit cost-centre number, say): `limits` counts them. This holds for inventories that hashed their own IDs too, since an export does not hash the other identifiers in its tags. A `terraform_remote_state` read from a state that is not in the snapshot is an `external` node with a hashed name, and `limits` does not list its location. The reason a source could not be read is replaced by a fixed text, since an error message holds paths and names; the source's status and hashed location remain.
 
 The same key gives the same hashes, so the same estate gives the same `snapshot_id`, `verify` and `diff` work as they do on any snapshot, and two snapshots hashed with one key can be compared. Two keys give two snapshots with no node in common. A hashed snapshot says so in the manifest (`redaction.hash_algorithm` is `hmac-sha256` and `redaction.ids_hashed` is true) and in `limits`.
 
@@ -116,7 +116,7 @@ A test builds a hashed snapshot from the fixtures and fails if the key, in any f
 `--drop-addresses` leaves Terraform addresses out of a snapshot, for sharing it outside the team:
 
 ```sh
-infra-ontology snapshot build --state s3://acme-tfstate/prod/ --drop-addresses
+arkwarden-graph snapshot build --state s3://acme-tfstate/prod/ --drop-addresses
 ```
 
 The `address` and `module` of every node are empty. The `name` is empty on every module call (it was the last part of the call's path, with its `for_each` or `count` key) and on every resource a state holds (it was the last part of the address, `main` of `aws_vpc.main`), so `tf_type` and `name` no longer give `type.name`. A module call node keeps no `native_id` (it was the state and the call's address), and the placeholder of a `terraform_remote_state` whose backend names no state is told apart by its place in the state, not by its address. The manifest says so: `redaction.addresses_dropped` is true, and `limits` says that addresses and module paths are left out. Edges, sources and the rest of the manifest never held an address; they are as they would be without the flag, and `export graph` writes `redaction.addresses` as `dropped`. Inventories are matched to state by address before they are dropped, so no status changes. A tag whose key or value holds, in any case, the node's address, its module path, its Terraform name, the name of a module call on its path or a `for_each` key of the address (each of four characters or more, as for secretscan's names; a count index is not looked for) is dropped with them, and so is a tag whose value (or key) is, in any case, the Terraform name, a call's name or a key whatever its length (`tf = web`, `module = network`, `az = s3`), so `tf_address = module.network.aws_vpc.main` or `Name = main` does not give them back; this covers a resource a state holds, with the inventory's tags where it was joined. These tags are counted in `limits` with the other dropped tags, and their keys are not listed in `redaction.tag_keys_dropped`, since a key can be the address.
@@ -149,8 +149,8 @@ The default build reads files and folders only, and links no cloud SDK. Each sto
 | `hcp` | `hcp://`, `tfc://` | HashiCorp's `terraform-svchost`, which finds the credentials Terraform uses |
 
 ```sh
-go build -tags s3,gcs,azblob,hcp ./cmd/infra-ontology
-go build -tags noduckdb,s3,gcs,azblob,hcp ./cmd/infra-ontology   # pure Go, no query engine
+go build -tags s3,gcs,azblob,hcp ./cmd/arkwarden-graph
+go build -tags noduckdb,s3,gcs,azblob,hcp ./cmd/arkwarden-graph   # pure Go, no query engine
 ```
 
 The release archives are built with all four tags. A build that does not link a store says so, and names the tag, when it is given a location of that kind.

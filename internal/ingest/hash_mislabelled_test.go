@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/IgnatG/infraharvest/pkg/secretscan"
+	"github.com/arkwarden-io/arkwarden-import/pkg/secretscan"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -17,15 +17,15 @@ import (
 // hashed snapshot: the flag is a claim, and only a value with the shape of a
 // hash is kept as it is.
 
-const mislabelledV1 = `{"schema":"infraharvest/inventory/v1","generated_at":"2026-11-25T09:30:00Z",
- "tool":{"name":"infraharvest","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],
+const mislabelledV1 = `{"schema":"arkwarden-import/inventory/v1","generated_at":"2026-11-25T09:30:00Z",
+ "tool":{"name":"arkwarden-import","version":"0.9.0"},"cloud":"aws","scopes":["aws/111111111111/eu-west-1"],
  "redaction":{"ids_hashed":true,"tag_keys_dropped":[]},
  "resources":[
   {"type":"aws_vpc","id":"vpc-0rawid1234","account":"111111111111","region":"eu-west-1","status":"unmanaged","status_basis":"none","name":"raw-name-prod"},
   {"type":"aws_s3_bucket","id":"raw-bucket-name","account":"111111111111","status":"unmanaged","status_basis":"none"}]}`
 
-var mislabelledOCSF = `{"schema":"infraharvest/ocsf-inventory/v1","redaction":{"ids_hashed":true},
- "events":[{"time":1795600800000,"metadata":{"product":{"name":"infraharvest","version":"0.9.0"}},
+var mislabelledOCSF = `{"schema":"arkwarden-import/ocsf-inventory/v1","redaction":{"ids_hashed":true},
+ "events":[{"time":1795600800000,"metadata":{"product":{"name":"arkwarden-import","version":"0.9.0"}},
   "cloud":{"provider":"AWS","account":{"uid":"111111111111"},"region":"eu-west-1"},
   "resources":[{"type":"aws_vpc","uid":"` + strings.Repeat("a", 64) + `","name":"raw-ocsf-name",
    "labels":["status:managed","status_basis:state"],

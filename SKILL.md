@@ -1,11 +1,11 @@
 ---
-name: infra-ontology
-description: Answer questions about a cloud estate and its Terraform (what exists, what Terraform manages, what depends on what, what breaks if a resource changes) from a read-only, cited snapshot, through the infra-ontology MCP tools.
+name: arkwarden-graph
+description: Answer questions about a cloud estate and its Terraform (what exists, what Terraform manages, what depends on what, what breaks if a resource changes) from a read-only, cited snapshot, through the Arkwarden Graph MCP tools.
 ---
 
-# Using infra-ontology
+# Using Arkwarden Graph
 
-The infra-ontology MCP server reads one snapshot of an estate: Terraform state joined to a live inventory. It cannot change the cloud, the state or any file. Use it before you change Terraform, to see what a resource is connected to.
+The Arkwarden Graph MCP server reads one snapshot of an estate: Terraform state joined to a live inventory. It cannot change the cloud, the state or any file. Use it before you change Terraform, to see what a resource is connected to.
 
 ## Tools
 
@@ -32,7 +32,7 @@ Every result has an `answer` block. Use it:
 - **If `limits.status` is `partial`, or `limits.failed_sources` is above 0,** part of the estate was not read: say which (`limits.failed`) and do not claim the rest is complete.
 - **An empty result** means nothing was found in this snapshot. Do not say that nothing exists.
 - **Edges have a confidence:** `observed` (read from state or the inventory), `computed` or `inferred`. Do not present an inferred link as certain.
-- The `query_hash` and `result_hash` let a person check the answer with `infra-ontology verify --answer`.
+- The `query_hash` and `result_hash` let a person check the answer with `arkwarden-graph verify --answer`.
 
 ## What you must not do with the results
 

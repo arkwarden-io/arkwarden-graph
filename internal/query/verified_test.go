@@ -75,7 +75,7 @@ func copyEstate(t *testing.T) string {
 
 // What the engine reads is the bytes that were verified, whatever happens to
 // the folder after, and the private copy is gone when Open returns.
-func TestRunOpensTheBytesItVerified(t *testing.T) {
+func TestRunLoadedOpensTheBytesItVerified(t *testing.T) {
 	dir := copyEstate(t)
 	want := map[string][]byte{}
 	for _, f := range []string{snapshot.NodesFile, snapshot.EdgesFile, snapshot.SourcesFile, snapshot.ManifestFile} {
@@ -86,9 +86,13 @@ func TestRunOpensTheBytesItVerified(t *testing.T) {
 		want[f] = b
 	}
 	eng := &swapEngine{orig: dir}
-	_, err := Run(context.Background(), eng, dir, Options{}, Request{SQL: "SELECT 1"})
+	loaded, err := snapshot.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = RunLoaded(context.Background(), eng, loaded, Options{}, Request{SQL: "SELECT 1"})
 	if err == nil || err.Error() != "stub" {
-		t.Fatalf("Run: %v", err)
+		t.Fatalf("RunLoaded: %v", err)
 	}
 	if eng.dir == dir {
 		t.Fatal("the engine opened the folder that was verified, which can change before it reads it")

@@ -37,21 +37,34 @@ func signed(t *testing.T) (dir string, keys signingtest.Keys) {
 	return dir, keys
 }
 
+// checkDir reads manifest.json in dir and checks the signature over it.
+func checkDir(t *testing.T, dir string, v Verifier) Status {
+	t.Helper()
+	manifest, err := os.ReadFile(filepath.Join(dir, snapshot.ManifestFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return CheckBytes(dir, manifest, v)
+}
+
+// inspect reads the signature file without checking it.
+func inspect(dir string) Status { return CheckBytes(dir, nil, Verifier{}) }
+
 func TestSignWithKeyThenVerify(t *testing.T) {
 	for _, kind := range []string{"p256", "p384", "p521", "ed25519", "rsa2048", "rsa3072"} {
 		t.Run(kind, func(t *testing.T) {
 			dir := estate(t)
 			keys := signingtest.NewKeys(t, kind)
-			if st := Inspect(dir); st.State != Unsigned {
+			if st := inspect(dir); st.State != Unsigned {
 				t.Fatalf("before signing: %+v", st)
 			}
 			if err := SignWithKey(dir, keys.Private, nil, false); err != nil {
 				t.Fatal(err)
 			}
-			if st := Inspect(dir); st.State != SignedUnverified || st.Mode != ModeKey {
+			if st := inspect(dir); st.State != SignedUnverified || st.Mode != ModeKey {
 				t.Errorf("after signing, unchecked: %+v", st)
 			}
-			st := Check(dir, Verifier{KeyFile: keys.Public})
+			st := checkDir(t, dir, Verifier{KeyFile: keys.Public})
 			if st.State != Verified || st.Mode != ModeKey || !strings.HasPrefix(st.Signer, "sha256:") {
 				t.Errorf("verify with the key: %+v", st)
 			}
@@ -84,7 +97,7 @@ func TestATamperedManifestFails(t *testing.T) {
 	if err := os.WriteFile(p, bytes.Replace(read(t, p), []byte("A fixture"), []byte("Not a fixture"), 1), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Invalid {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Invalid {
 		t.Errorf("a changed manifest verified: %+v", st)
 	}
 
@@ -94,7 +107,7 @@ func TestATamperedManifestFails(t *testing.T) {
 	if err := os.WriteFile(p, append(read(t, p), '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Invalid {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Invalid {
 		t.Errorf("a manifest with a new line verified: %+v", st)
 	}
 }
@@ -112,7 +125,7 @@ func TestATamperedTableFailsThroughTheDigestChain(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = f.Close()
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
 		t.Errorf("the manifest is untouched, so its signature holds: %+v", st)
 	}
 	if res := snapshot.Verify(dir); res.OK() || !strings.Contains(res.Error(), "nodes.parquet: sha256") {
@@ -122,16 +135,16 @@ func TestATamperedTableFailsThroughTheDigestChain(t *testing.T) {
 
 func TestTheWrongKeyFails(t *testing.T) {
 	dir, keys := signed(t)
-	if st := Check(dir, Verifier{KeyFile: signingtest.NewKeys(t, "p256").Public}); st.State != Invalid {
+	if st := checkDir(t, dir, Verifier{KeyFile: signingtest.NewKeys(t, "p256").Public}); st.State != Invalid {
 		t.Errorf("another key verified: %+v", st)
 	}
-	if st := Check(dir, Verifier{KeyFile: signingtest.NewKeys(t, "p384").Public}); st.State != Invalid {
+	if st := checkDir(t, dir, Verifier{KeyFile: signingtest.NewKeys(t, "p384").Public}); st.State != Invalid {
 		t.Errorf("a P-384 key verified a P-256 signature: %+v", st)
 	}
-	if st := Check(dir, Verifier{KeyFile: filepath.Join(t.TempDir(), "nope.pub")}); st.State != Invalid {
+	if st := checkDir(t, dir, Verifier{KeyFile: filepath.Join(t.TempDir(), "nope.pub")}); st.State != Invalid {
 		t.Errorf("a key file that is not there: %+v", st)
 	}
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
 		t.Errorf("the right key: %+v", st)
 	}
 }
@@ -139,13 +152,13 @@ func TestTheWrongKeyFails(t *testing.T) {
 func TestAKeylessCheckRefusesAKeySignature(t *testing.T) {
 	dir, _ := signed(t)
 	v := Verifier{Identity: "me@example.com", Issuer: "https://issuer.example.com", TrustedRoot: filepath.Join(t.TempDir(), "none.json")}
-	if st := Check(dir, v); st.State != Invalid {
+	if st := checkDir(t, dir, v); st.State != Invalid {
 		t.Errorf("a key signature passed a keyless check: %+v", st)
 	}
 }
 
 func TestUnsignedIsNotAFailure(t *testing.T) {
-	st := Check(estate(t), Verifier{KeyFile: signingtest.NewKeys(t, "p256").Public})
+	st := checkDir(t, estate(t), Verifier{KeyFile: signingtest.NewKeys(t, "p256").Public})
 	if st.State != Unsigned {
 		t.Errorf("an unsigned snapshot: %+v", st)
 	}
@@ -178,7 +191,7 @@ func TestTheSignatureIsNoPartOfTheSnapshot(t *testing.T) {
 		if !res.OK() || res.SnapshotID != before.SnapshotID {
 			t.Errorf("a signature file of %q changed the snapshot: %+v", content, res)
 		}
-		if st := Inspect(dir); st.State != Invalid {
+		if st := inspect(dir); st.State != Invalid {
 			t.Errorf("a signature file of %q reads as %+v", content, st)
 		}
 	}
@@ -208,7 +221,7 @@ func TestAnEditedBundleFails(t *testing.T) {
 	if err := os.WriteFile(p, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Invalid {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Invalid {
 		t.Errorf("an edited signature verified: %+v", st)
 	}
 }
@@ -259,7 +272,7 @@ func TestACosignEncryptedKey(t *testing.T) {
 	if err := SignWithKey(dir, keys.Private, []byte("hunter2"), false); err != nil {
 		t.Fatal(err)
 	}
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
 		t.Errorf("%+v", st)
 	}
 }
@@ -294,7 +307,7 @@ func TestVerifierValidate(t *testing.T) {
 
 func TestAnIncompleteVerifierIsReportedNotRun(t *testing.T) {
 	dir, _ := signed(t)
-	if st := Check(dir, Verifier{Identity: "a@b.c"}); st.State != Invalid || !strings.Contains(st.Problem, "--certificate-oidc-issuer") {
+	if st := checkDir(t, dir, Verifier{Identity: "a@b.c"}); st.State != Invalid || !strings.Contains(st.Problem, "--certificate-oidc-issuer") {
 		t.Errorf("%+v", st)
 	}
 }
@@ -308,7 +321,7 @@ func TestASymbolicLinkIsNoSignature(t *testing.T) {
 	if err := os.Symlink(target, filepath.Join(dir, File)); err != nil {
 		t.Skip("no symbolic links here")
 	}
-	if st := Inspect(dir); st.State != Invalid {
+	if st := inspect(dir); st.State != Invalid {
 		t.Errorf("%+v", st)
 	}
 }

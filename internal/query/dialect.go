@@ -11,19 +11,13 @@ import (
 	"strings"
 )
 
-// CheckSerialized checks the output of DuckDB's json_serialize_sql against the
+// checkTree checks the output of DuckDB's json_serialize_sql against the
 // dialect: one statement, a SELECT or WITH ... SELECT, over the snapshot
-// tables and the blast and cone macros. It is an allow-list: a kind of node, a
-// class of expression, a function or a table that is not named below is
-// refused, so a DuckDB feature that appears later is refused until someone
+// tables and the blast and cone macros. For an accepted statement it says
+// whether its outermost query has an ORDER BY. It is an allow-list: a kind of
+// node, a class of expression, a function or a table that is not named below
+// is refused, so a DuckDB feature that appears later is refused until someone
 // reviews it. It is pure Go: DuckDB does the parsing, this walks the tree.
-func CheckSerialized(js string) error {
-	_, err := checkTree(js)
-	return err
-}
-
-// checkTree is CheckSerialized and, for an accepted statement, whether its
-// outermost query has an ORDER BY.
 func checkTree(js string) (ordered bool, err error) {
 	var root map[string]any
 	if err := json.Unmarshal([]byte(js), &root); err != nil {

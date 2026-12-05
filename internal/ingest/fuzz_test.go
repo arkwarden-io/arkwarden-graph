@@ -124,11 +124,11 @@ func FuzzStateIngest(f *testing.F) {
 			o := opts
 			o.HashKey = key
 			reads := []Read{{Location: where, Docs: []tfstate.Document{doc}}}
-			res, err := Build(reads, o)
+			res, err := BuildAll(reads, nil, o)
 			if err != nil {
 				t.Fatalf("a state that parsed does not build: %v", err)
 			}
-			again, err := Build(reads, o)
+			again, err := BuildAll(reads, nil, o)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -152,12 +152,6 @@ func readAccessFiles(files []string, maxBytes, maxEntries int) []AccessRead {
 	return reads
 }
 
-// ReadAccess reads the file at path as ParseAccess does, up to the size cap.
-func ReadAccess(path string) (Access, error) {
-	doc, _, err := readAccess(path, maxAccessBytes)
-	return doc, err
-}
-
 // readAccess reads a file of at most maxAccessBytes and of at most left bytes
 // (what is left of the total), and says how many bytes it read.
 func readAccess(path string, left int) (Access, int, error) {

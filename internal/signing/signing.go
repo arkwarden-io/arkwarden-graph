@@ -149,40 +149,13 @@ func (v Verifier) Validate() error {
 // group keeps an alternation (a|b) whole.
 func anchor(re string) string { return "^(?:" + re + ")$" }
 
-// Inspect reads the signature file without checking it: unsigned, a bundle
-// that reads (signed, unverified), or a file that is not a bundle (invalid).
-func Inspect(dir string) Status {
-	b, err := readBundle(dir)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return Status{State: Unsigned}
-	case err != nil:
-		return Status{State: Invalid, Problem: err.Error()}
-	}
-	return Status{State: SignedUnverified, Mode: modeOf(b)}
-}
-
-// Check reads manifest.json in dir and checks the signature over it, as
-// CheckBytes does. A caller that has verified or loaded the snapshot must not
-// use it: that is a second read of the file, which could have changed since.
-// Use CheckBytes with the bytes that were verified.
-func Check(dir string, v Verifier) Status {
-	manifest, err := os.ReadFile(filepath.Join(dir, snapshot.ManifestFile))
-	if err != nil {
-		if st := Inspect(dir); st.State != SignedUnverified || !v.Configured() {
-			return st
-		}
-		return Status{State: Invalid, Problem: fmt.Sprintf("%s: %v", snapshot.ManifestFile, pathReason(err))}
-	}
-	return CheckBytes(dir, manifest, v)
-}
-
 // CheckBytes reads the signature in dir and, if v trusts something, checks it
 // over manifest, which must be the bytes of manifest.json that the caller
 // verified and parsed (snapshot.Loaded.ManifestRaw, or the bytes
-// snapshot.VerifyWithManifest returns). With a zero Verifier it is Inspect. It
-// does not check the tables: snapshot.Verify does, through the manifest's
-// hashes.
+// snapshot.VerifyWithManifest returns). With a zero Verifier it only reads the
+// signature file: unsigned, a bundle that reads (signed, unverified), or a file
+// that is not a bundle (invalid). It does not check the tables:
+// snapshot.Verify does, through the manifest's hashes.
 func CheckBytes(dir string, manifest []byte, v Verifier) Status {
 	b, err := readBundle(dir)
 	switch {

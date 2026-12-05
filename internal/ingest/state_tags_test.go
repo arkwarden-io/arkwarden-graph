@@ -96,7 +96,7 @@ func TestStateTagsPassTheTagFilter(t *testing.T) {
 	// --drop-tag and --drop-tags.
 	o := opts
 	o.DropTags = []string{"team"}
-	r2, err := Build(tagReads(t, extra), o)
+	r2, err := BuildAll(tagReads(t, extra), nil, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestStateTagsPassTheTagFilter(t *testing.T) {
 	}
 	o = opts
 	o.DropAllTags = true
-	r3, err := Build(tagReads(t, extra), o)
+	r3, err := BuildAll(tagReads(t, extra), nil, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestStateTagsAreHashedWithTheIDs(t *testing.T) {
 	   "tags":{"queue_arn":"arn:aws:sqs:eu-west-1:111111111111:jobs-prod","env":"dev"}}}]}`
 	o := opts
 	o.HashKey = []byte("tags-test-key-0123456789")
-	res, err := Build(tagReads(t, extra), o)
+	res, err := BuildAll(tagReads(t, extra), nil, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -273,7 +273,7 @@ func TestDropAddressesDropsTagsNamingACallOrAKey(t *testing.T) {
 	}
 	o := opts
 	o.DropAddresses = true
-	res, err := Build([]Read{{Location: tagsRoot, Docs: []tfstate.Document{d}}}, o)
+	res, err := BuildAll([]Read{{Location: tagsRoot, Docs: []tfstate.Document{d}}}, nil, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +336,7 @@ func TestHashIDsHashesTagsHoldingTheARN(t *testing.T) {
 			}
 		}
 	}
-	res, err := Build(reads, o)
+	res, err := BuildAll(reads, nil, o)
 	if err != nil {
 		t.Fatal(err)
 	}

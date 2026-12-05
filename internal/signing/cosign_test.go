@@ -74,7 +74,7 @@ func TestAnRSAKeyInPKCS1Form(t *testing.T) {
 	if err := SignWithKey(dir, path, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if st := Check(dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
+	if st := checkDir(t, dir, Verifier{KeyFile: keys.Public}); st.State != Verified {
 		t.Errorf("%+v", st)
 	}
 }

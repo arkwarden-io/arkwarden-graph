@@ -27,19 +27,10 @@ type Output struct {
 	Answer snapshot.Answer
 }
 
-// Run verifies the snapshot folder, opens a session over it, asks the
-// question and closes the session. Verifying first means an answer never
-// cites a snapshot whose files do not match its manifest.
-func Run(ctx context.Context, eng Engine, dir string, o Options, req Request) (*Output, error) {
-	loaded, err := snapshot.Load(dir)
-	if err != nil {
-		return nil, err
-	}
-	return RunLoaded(ctx, eng, loaded, o, req)
-}
-
-// RunLoaded is Run over a snapshot already loaded: a caller that checks more
-// than the hashes (a signature) loads it, checks, and asks.
+// RunLoaded opens a session over a snapshot that snapshot.Load verified, asks
+// the question and closes the session. Loading first means an answer never
+// cites a snapshot whose files do not match its manifest; a caller that checks
+// more than the hashes (a signature) loads it, checks, and asks.
 func RunLoaded(ctx context.Context, eng Engine, loaded *snapshot.Loaded, o Options, req Request) (*Output, error) {
 	sess, err := OpenVerified(ctx, eng, loaded, o)
 	if err != nil {

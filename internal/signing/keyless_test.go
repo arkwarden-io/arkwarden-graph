@@ -188,7 +188,7 @@ func TestKeylessSigningNeedsAToken(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "OIDC token") {
 		t.Errorf("%v", err)
 	}
-	if st := Inspect(dir); st.State != Unsigned {
+	if st := inspect(dir); st.State != Unsigned {
 		t.Errorf("a failed keyless signature left %+v", st)
 	}
 }

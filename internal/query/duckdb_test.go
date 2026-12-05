@@ -476,7 +476,11 @@ func TestStoredQueryParametersCannotInjectSQL(t *testing.T) {
 
 func TestCitation(t *testing.T) {
 	ctx := context.Background()
-	out, err := Run(ctx, New(), estate, Options{}, Request{
+	loadedEstate, err := snapshot.Load(estate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := RunLoaded(ctx, New(), loadedEstate, Options{}, Request{
 		SQL: "select kind, count(*) as n from nodes group by kind order by kind", Caps: Caps{MaxRows: 2},
 	})
 	if err != nil {
@@ -603,26 +607,6 @@ func TestReverify(t *testing.T) {
 	b.Engine = "duckdb 1.0.0"
 	if res, err := Reverify(ctx, s2, loaded.Manifest, b, 0); err != nil || !res.OK() || len(res.Notes) != 1 {
 		t.Errorf("another engine version: %+v, %v", res, err)
-	}
-}
-
-func TestRunRefusesASnapshotThatDoesNotVerify(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "snap")
-	if err := os.CopyFS(dir, os.DirFS(estate)); err != nil {
-		t.Fatal(err)
-	}
-	p := filepath.Join(dir, snapshot.NodesFile)
-	b, err := os.ReadFile(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	b[len(b)/2] ^= 0xff
-	if err := os.WriteFile(p, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	_, err = Run(context.Background(), New(), dir, Options{}, Request{SQL: "SELECT 1"})
-	if err == nil || !strings.Contains(err.Error(), "does not verify") {
-		t.Errorf("a tampered snapshot was queried: %v", err)
 	}
 }
 

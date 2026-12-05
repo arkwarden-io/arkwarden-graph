@@ -196,7 +196,7 @@ func TestCanAssumeHashedAndDropped(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			o := hashedOpts(c.key)
 			o.DropAddresses = c.drop
-			res, err := Build(trustReads(t), o)
+			res, err := BuildAll(trustReads(t), nil, o)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -435,7 +435,7 @@ func TestTrustForeignAccountsHashed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			o := hashedOpts(c.key)
 			o.DropAddresses = c.drop
-			res, err := Build(reads(), o)
+			res, err := BuildAll(reads(), nil, o)
 			if err != nil {
 				t.Fatal(err)
 			}

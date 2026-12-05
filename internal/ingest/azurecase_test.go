@@ -92,7 +92,7 @@ func TestAzureIDsOfAnotherCaseAreOneNode(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			stateOnly, err := Build(caseStateRead(t), o)
+			stateOnly, err := BuildAll(caseStateRead(t), nil, o)
 			if err != nil {
 				t.Fatal(err)
 			}

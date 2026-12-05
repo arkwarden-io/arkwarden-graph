@@ -115,10 +115,6 @@ type Result struct {
 	Redaction snapshot.Redaction
 }
 
-// Build turns the states that were read into rows. It fails only if no state
-// was read at all; a location that failed is a source with status failed.
-func Build(reads []Read, o Options) (Result, error) { return BuildAll(reads, nil, o) }
-
 // BuildAll turns the states and the inventories that were read into rows. It
 // fails only if nothing was read at all; a location or a file that failed is a
 // source with status failed.

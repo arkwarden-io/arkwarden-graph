@@ -56,7 +56,7 @@ func TestDropAddressesLeavesNoAddress(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			o := hashedOpts(key)
 			o.DropAddresses = true
-			res, err := Build(leakyReads(t), o)
+			res, err := BuildAll(leakyReads(t), nil, o)
 			if err != nil {
 				t.Fatal(err)
 			}

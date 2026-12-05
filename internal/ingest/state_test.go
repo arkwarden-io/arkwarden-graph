@@ -64,7 +64,7 @@ var opts = Options{
 
 func build(t *testing.T, reads []Read) Result {
 	t.Helper()
-	res, err := Build(reads, opts)
+	res, err := BuildAll(reads, nil, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +336,7 @@ func TestFailedLocationIsAFailedSource(t *testing.T) {
 		strings.Contains(failed[0].Reason, "PLANTED") || !strings.Contains(failed[0].Reason, "access denied") {
 		t.Errorf("failed source: %+v", failed)
 	}
-	if _, err := Build(reads[len(reads)-1:], opts); err == nil || strings.Contains(err.Error(), "PLANTED") {
+	if _, err := BuildAll(reads[len(reads)-1:], nil, opts); err == nil || strings.Contains(err.Error(), "PLANTED") {
 		t.Errorf("Build with nothing read: %v", err)
 	}
 	// The rows are a valid snapshot, and it is partial.

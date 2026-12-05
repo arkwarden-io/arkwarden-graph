@@ -12,6 +12,12 @@ import (
 )
 
 // The corpus, through the checker, against the recorded parse trees.
+// checkSerialized is checkTree without the ordering answer.
+func checkSerialized(js string) error {
+	_, err := checkTree(js)
+	return err
+}
+
 func TestCorpusRecorded(t *testing.T) {
 	trees := readSerialized(t)
 	for _, e := range readCorpus(t) {
@@ -20,7 +26,7 @@ func TestCorpusRecorded(t *testing.T) {
 			t.Errorf("%q has no recorded tree: run go test ./internal/query -update", e.SQL)
 			continue
 		}
-		err := CheckSerialized(js)
+		err := checkSerialized(js)
 		switch {
 		case e.Allow && err != nil:
 			t.Errorf("allowed query refused: %s\n  %v", e.SQL, err)
@@ -67,7 +73,7 @@ func TestCheckerOnHandWrittenTrees(t *testing.T) {
 		{"a statement that is not an object", `{"error":false,"statements":[1]}`, false},
 	}
 	for _, c := range cases {
-		err := CheckSerialized(c.tree)
+		err := checkSerialized(c.tree)
 		if c.ok && err != nil {
 			t.Errorf("%s: refused: %v", c.name, err)
 		}
@@ -163,7 +169,7 @@ func TestWalkerIsDefaultDeny(t *testing.T) {
 		{"a bad function in a CTE definition", sel(`{"type":"SUBQUERY","subquery":{"node":`+sub(cte("t", `{"type":"SELECT_NODE","modifiers":[],"select_list":[`+bad+`],"from_table":`+empty+`}`), empty)+`}}`, one), false},
 	}
 	for _, c := range cases {
-		err := CheckSerialized(c.tree)
+		err := checkSerialized(c.tree)
 		if c.ok && err != nil {
 			t.Errorf("%s: refused: %v", c.name, err)
 		}
@@ -176,11 +182,11 @@ func TestWalkerIsDefaultDeny(t *testing.T) {
 // A CTE name is a table only for the statement that declares it.
 func TestCTENamesAreNotGlobal(t *testing.T) {
 	withCTE := `{"error":false,"statements":[{"node":{"type":"SELECT_NODE","modifiers":[],"select_list":[],"cte_map":{"map":[{"key":"mine","value":{}}]},"from_table":{"type":"BASE_TABLE","schema_name":"","catalog_name":"","table_name":"mine"}}}]}`
-	if err := CheckSerialized(withCTE); err != nil {
+	if err := checkSerialized(withCTE); err != nil {
 		t.Errorf("a CTE read in its own statement: %v", err)
 	}
 	without := strings.Replace(withCTE, `"key":"mine"`, `"key":"other"`, 1)
-	if err := CheckSerialized(without); err == nil {
+	if err := checkSerialized(without); err == nil {
 		t.Error("a table that is not declared was allowed")
 	}
 }
@@ -262,7 +268,7 @@ func FuzzCheckSerialized(f *testing.F) {
 	}
 	f.Add(`{"error":false,"statements":[{"node":{"type":"SELECT_NODE"}}]}`)
 	f.Fuzz(func(t *testing.T, js string) {
-		if CheckSerialized(js) != nil {
+		if checkSerialized(js) != nil {
 			return
 		}
 		var root any

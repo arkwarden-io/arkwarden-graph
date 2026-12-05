@@ -412,8 +412,8 @@ func TestParseAccessCaps(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.Close()
-	if _, err := ReadAccess(big); err == nil || !strings.Contains(err.Error(), "larger than 32 MiB") {
-		t.Errorf("size cap: %v", err)
+	if r := ReadAccessFiles([]string{big}); len(r) != 1 || r[0].Err == nil || !strings.Contains(r[0].Err.Error(), "larger than 32 MiB") {
+		t.Errorf("size cap: %+v", r)
 	}
 }
 

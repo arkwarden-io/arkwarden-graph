@@ -4,13 +4,15 @@
 
 ```sh
 arkwarden-import discover aws
-arkwarden-import export infrastructure --command discover --out-file inventory.json
+arkwarden-import export infrastructure --command discover --schema ocsf-inventory --out-file inventory.json
 
 arkwarden-graph snapshot build \
   --state s3://acme-tfstate/prod/ \
   --inventory inventory.json \
   --label prod
 ```
+
+After a discover run Arkwarden Import exports only the OCSF inventory, so pass `--schema ocsf-inventory`; after an import, `export infrastructure` without it writes `inventory/v1`, which also says who manages each resource.
 
 `--inventory` can be given as many times as you like, with or without `--state`, and reads a file only: no cloud SDK is linked, no credential is used and nothing is called. `--out`, `--label`, `--parent` and `--created-at` are as for [state](state.md).
 

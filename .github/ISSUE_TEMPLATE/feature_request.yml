@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 name: Feature request
-description: A new capability or a change to how Arkwarden Graph works.
+description: A new capability or a change to how ArkWarden Graph works.
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: >-
-        Arkwarden Graph is read-only and keeps no secret or attribute value:
+        ArkWarden Graph is read-only and keeps no secret or attribute value:
         a request that needs either won't be accepted (see AGENTS.md). A
         change to the snapshot format or the SQL dialect should say what it
         adds, since a major version only gets additions.
@@ -24,7 +24,7 @@ body:
     attributes:
       label: Proposal
       description: >-
-        What Arkwarden Graph could do about it: a command, a flag, a stored
+        What ArkWarden Graph could do about it: a command, a flag, a stored
         query, an MCP tool, a node or edge kind, or a state backend.
     validations:
       required: true

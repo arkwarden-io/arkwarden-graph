@@ -133,7 +133,7 @@ func TestHashIDsWritesAHashedSnapshot(t *testing.T) {
 	if loadSnapshot(t, dir3).Manifest.SnapshotID == id {
 		t.Error("another key gives the same snapshot")
 	}
-	// The variable of this tool comes before Arkwarden Import's.
+	// The variable of this tool comes before ArkWarden Import's.
 	t.Setenv(keyEnv, hashKey)
 	t.Setenv(secretscan.KeyEnv, hashKey+"-other")
 	_, dir4, _, _ := buildState(t, hashArgs("--hash-ids")...)

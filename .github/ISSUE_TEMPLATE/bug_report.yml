@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 name: Bug report
-description: Something Arkwarden Graph does wrong, such as a crash, a wrong answer, a snapshot that does not verify or a state it cannot read.
+description: Something ArkWarden Graph does wrong, such as a crash, a wrong answer, a snapshot that does not verify or a state it cannot read.
 labels: [bug]
 body:
   - type: markdown
@@ -16,7 +16,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Arkwarden Graph version
+      label: ArkWarden Graph version
       description: What `arkwarden-graph version` prints.
       placeholder: v0.1.0
     validations:

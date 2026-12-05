@@ -1,6 +1,6 @@
 # Schemas
 
-The JSON Schemas (2020-12) of the documents Arkwarden Graph writes. They are Apache-2.0, unlike the rest of the repository, so any tool can validate a snapshot or generate types from it.
+The JSON Schemas (2020-12) of the documents ArkWarden Graph writes. They are Apache-2.0, unlike the rest of the repository, so any tool can validate a snapshot or generate types from it.
 
 | Schema | Describes |
 | --- | --- |

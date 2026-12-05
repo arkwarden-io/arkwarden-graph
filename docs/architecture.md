@@ -1,6 +1,6 @@
 # Architecture
 
-This is a short summary of how Arkwarden Graph is meant to work. The snapshot (its format, writer, verify and diff) and the query layer are written; the MCP server is written too; ingest is still the plan, and says so. The details will move into their own pages as the parts land.
+This is a short summary of how ArkWarden Graph is meant to work. The snapshot (its format, writer, verify and diff) and the query layer are written; the MCP server is written too; ingest is still the plan, and says so. The details will move into their own pages as the parts land.
 
 ## The idea
 
@@ -36,16 +36,16 @@ No attribute values are stored. Tags are the one value kept, after the secret de
 
 **Diff.** `arkwarden-graph diff <a> [<b>]` loads two snapshots (verifying them first) and joins their nodes on `node_id` and their edges on `(from_id, to_id, kind)`. It reports what was added, removed and changed going from `a` to `b`. A change names the fields that differ, never their values, and leaves out the source, which changes whenever a state is read again. With one folder it compares that snapshot with its parent, found beside it by `parent_id`. Both commands print text, or JSON with `--json`.
 
-**Export.** `arkwarden-graph export graph <dir>` verifies a snapshot and writes the part of it that graph/v1 can hold, for Arkwarden Diagram to draw. It lives in `internal/export`, which imports `internal/snapshot` and not the query engine. See [export.md](export.md).
+**Export.** `arkwarden-graph export graph <dir>` verifies a snapshot and writes the part of it that graph/v1 can hold, for ArkWarden Diagram to draw. It lives in `internal/export`, which imports `internal/snapshot` and not the query engine. See [export.md](export.md).
 
-**Build.** `arkwarden-graph snapshot build --state LOCATION` (repeatable) reads Terraform state with Arkwarden Import's `pkg/tfstate` and writes a snapshot; see [state.md](state.md). `--from-json FILE` writes one from a JSON file of rows, a path for tests and development. `--inventory FILE` (repeatable) adds the live inventory from Arkwarden Import's exports; see [inventory.md](inventory.md).
+**Build.** `arkwarden-graph snapshot build --state LOCATION` (repeatable) reads Terraform state with ArkWarden Import's `pkg/tfstate` and writes a snapshot; see [state.md](state.md). `--from-json FILE` writes one from a JSON file of rows, a path for tests and development. `--inventory FILE` (repeatable) adds the live inventory from ArkWarden Import's exports; see [inventory.md](inventory.md).
 
 Parquet is an open format: anyone can query a snapshot with their own DuckDB.
 
 ## Ingest
 
-- **State.** Read from S3, Google Cloud Storage, Azure Blob Storage, HCP Terraform or a local path (`internal/ingest`, on Arkwarden Import's `pkg/tfstate`; [state.md](state.md)). Only identifiers, addresses, dependencies, tags (after the secret detectors) and the places `terraform_remote_state` reads from are kept; the parser discards everything else before returning. Each cloud's store is behind a build tag, so the default build links no cloud SDK.
-- **Live inventory.** Read from Arkwarden Import's `inventory/v1` and `ocsf-inventory/v1` exports, as files (`internal/ingest`; [inventory.md](inventory.md)). A resource found in both state and inventory becomes one node, `managed`; one found only in the inventory has the status the inventory gives it, `unmanaged` unless it knows who manages it. A part of another resource by the catalogue, or an Azure or Google resource inside the one its ID names, gets a `contained_in` edge; a Google resource with no such parent is in its project, an `account` node made from the ID. Tags go through the secret detectors, and where a resource has tags in both, the inventory's win.
+- **State.** Read from S3, Google Cloud Storage, Azure Blob Storage, HCP Terraform or a local path (`internal/ingest`, on ArkWarden Import's `pkg/tfstate`; [state.md](state.md)). Only identifiers, addresses, dependencies, tags (after the secret detectors) and the places `terraform_remote_state` reads from are kept; the parser discards everything else before returning. Each cloud's store is behind a build tag, so the default build links no cloud SDK.
+- **Live inventory.** Read from ArkWarden Import's `inventory/v1` and `ocsf-inventory/v1` exports, as files (`internal/ingest`; [inventory.md](inventory.md)). A resource found in both state and inventory becomes one node, `managed`; one found only in the inventory has the status the inventory gives it, `unmanaged` unless it knows who manages it. A part of another resource by the catalogue, or an Azure or Google resource inside the one its ID names, gets a `contained_in` edge; a Google resource with no such parent is in its project, an `account` node made from the ID. Tags go through the secret detectors, and where a resource has tags in both, the inventory's win.
 - **Normalise.** One node per real thing, with stable identifiers, de-duplicated edges and secret-looking tags dropped.
 
 A source that fails does not silently shrink the estate: the snapshot is marked partial, and the answer says what is missing.

@@ -1,6 +1,6 @@
 # Quickstart
 
-From a Terraform state to a cited answer in five steps, using the fixtures in this repository, so it runs offline with no cloud account. The fixtures are made-up estates: five Terraform states (AWS, Azure and Google) and an Arkwarden Import inventory of an AWS account.
+From a Terraform state to a cited answer in five steps, using the fixtures in this repository, so it runs offline with no cloud account. The fixtures are made-up estates: five Terraform states (AWS, Azure and Google) and an ArkWarden Import inventory of an AWS account.
 
 ## 1. Build the command
 

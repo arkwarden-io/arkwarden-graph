@@ -1,6 +1,6 @@
 # Security
 
-What Arkwarden Graph protects, from what, and where it stops. The rules are the red lines in [AGENTS.md](../AGENTS.md); a break of one is a vulnerability under [SECURITY.md](../SECURITY.md), which also says how to report one privately.
+What ArkWarden Graph protects, from what, and where it stops. The rules are the red lines in [AGENTS.md](../AGENTS.md); a break of one is a vulnerability under [SECURITY.md](../SECURITY.md), which also says how to report one privately.
 
 ## What it protects
 
@@ -23,7 +23,7 @@ What Arkwarden Graph protects, from what, and where it stops. The rules are the 
 
 Redaction is layered, and each layer has a test that plants secrets and fails if one comes out:
 
-1. **The reader drops values.** Nothing that is not an identifier leaves the parser (`pkg/tfstate` in Arkwarden Import, which this repository reads state through).
+1. **The reader drops values.** Nothing that is not an identifier leaves the parser (`pkg/tfstate` in ArkWarden Import, which this repository reads state through).
 2. **Detectors filter what is kept.** `pkg/secretscan` checks IDs, ARNs, locations, names, addresses and tags. A tag is dropped when its key names a secret or its key or value has a credential's format or looks random enough to be one. The dropped keys are listed in `redaction.tag_keys_dropped`.
 3. **You can drop more.** `--drop-tag KEY` and `--drop-tags` leave tags out; `--hash-ids` replaces IDs, names, addresses and state locations with an HMAC-SHA256 under your key, so a snapshot can leave the machine and still join other hashed data ([state.md](state.md#hashing-ids)); `--drop-addresses` leaves Terraform addresses, module paths and the Terraform names of resources and module calls out of the nodes (and the tags that hold or name one of them, including the names of module calls and `for_each` keys), with or without it (without `--hash-ids`, the node IDs of module calls, data sources and resources without an ID are unkeyed SHA-256 hashes of the state location and the address, which can confirm a guessed address) ([state.md](state.md#dropping-addresses)). Types, accounts, regions, kinds, statuses, counts and times stay readable: hashing hides names, not the shape of an estate.
 

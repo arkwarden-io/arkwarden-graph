@@ -4,7 +4,7 @@
 // Command arkwarden-graph builds a read-only, cited snapshot of a cloud estate
 // and its Terraform state. It reads Terraform state into a snapshot (from files
 // and, in a build that links the stores, from S3, Cloud Storage, Blob Storage
-// and HCP Terraform) and the inventories Arkwarden Import exports of a live estate,
+// and HCP Terraform) and the inventories ArkWarden Import exports of a live estate,
 // verifies a snapshot, compares two, answers read-only SQL over one and writes
 // one as a graph/v1 document.
 package main
@@ -51,13 +51,13 @@ commands:
                                       inventory, blast_radius, query, snapshot_info
                                       (the signature flags of verify check its signature)
   export graph [-o FILE] [--cloud NAME] <dir>
-                                      write a snapshot as an Arkwarden Import graph/v1 document
-                                      (lossy) that Arkwarden Diagram can draw
+                                      write a snapshot as an ArkWarden Import graph/v1 document
+                                      (lossy) that ArkWarden Diagram can draw
   snapshot build --state LOCATION [--state LOCATION ...] [--inventory FILE ...] [--out DIR] [--label TEXT]
                                       read Terraform state into a snapshot: a path, s3://bucket/prefix,
                                       gs://bucket/prefix, azblob://account/container/prefix or
                                       hcp://organization/workspace; --inventory adds what is live,
-                                      from an Arkwarden Import inventory/v1 or ocsf-inventory/v1 export
+                                      from an ArkWarden Import inventory/v1 or ocsf-inventory/v1 export
                                       (--drop-tag KEY, --drop-tags: tags to leave out)
                                       (--iam-lens FILE: iam-lens who-can results, wrapped with their resource, add
                                       can_read and can_write edges)

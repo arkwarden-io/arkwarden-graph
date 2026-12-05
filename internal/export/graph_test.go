@@ -57,7 +57,7 @@ func exportJSON(t *testing.T, l *snapshot.Loaded, opts export.Options) ([]byte, 
 	return raw, res
 }
 
-// schema compiles the graph/v1 schema Arkwarden Import publishes, vendored
+// schema compiles the graph/v1 schema ArkWarden Import publishes, vendored
 // unchanged in testdata (see testdata/NOTICE).
 func schema(t *testing.T) *jsonschema.Schema {
 	t.Helper()
@@ -89,7 +89,7 @@ func schema(t *testing.T) *jsonschema.Schema {
 }
 
 // valid checks a document against the schema, and against what a schema
-// cannot say and Arkwarden Diagram's reader checks: every edge and parent is an index
+// cannot say and ArkWarden Diagram's reader checks: every edge and parent is an index
 // of a node, and a parent is a module call.
 func valid(t *testing.T, raw []byte) {
 	t.Helper()

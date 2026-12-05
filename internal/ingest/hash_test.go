@@ -47,7 +47,7 @@ func buildHashed(t *testing.T, key []byte, states []Read, invs []InventoryRead) 
 // inventory fixture in file: the same document with its IDs, names, addresses
 // and paths hashed under key, and the tags that give them away. With fold, the IDs of
 // Azure resources are hashed in lower case, as the states' are compared; without,
-// as Arkwarden Import wrote them.
+// as ArkWarden Import wrote them.
 func hashInventoryFile(t *testing.T, file string, key []byte, fold bool) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "inventory", file))
@@ -284,7 +284,7 @@ func TestHashedStateAndPlainInventoryJoin(t *testing.T) {
 	if got, want := joinedCount(hashed.Tables), joinedCount(plain.Tables); got != want || got == 0 {
 		t.Errorf("%d joined nodes, want %d", got, want)
 	}
-	// A tag that holds a name is hashed with it, as Arkwarden Import does.
+	// A tag that holds a name is hashed with it, as ArkWarden Import does.
 	for _, n := range hashed.Tables.Nodes {
 		if n.TFType == "aws_vpc" && n.Tags["Name"] == "main" {
 			t.Errorf("a Name tag gives away what the name hashes: %+v", n.Tags)

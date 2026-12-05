@@ -291,7 +291,11 @@ func (x *azureIndex) under(scope, level string, limit int, work *int) (ts []azur
 			return nil, false, false
 		}
 	} else {
-		subs = []string{strings.Split(strings.TrimLeft(ls, "/"), "/")[1]}
+		parts := strings.Split(strings.TrimLeft(ls, "/"), "/")
+		if len(parts) < 2 || parts[0] != "subscriptions" || parts[1] == "" {
+			return nil, false, false
+		}
+		subs = []string{parts[1]}
 	}
 	for _, sub := range subs {
 		for _, t := range x.bySub[sub] {
@@ -394,9 +398,14 @@ func (b *builder) addAzureGrants(states []*docState) {
 	// any.
 	for _, d := range denies {
 		scope, level := azureScopeBefore(d.NativeID, azureDenyMarker)
+		if level == "" {
+			// A deny assignment whose scope is not read may be anywhere.
+			idx.denyAll = true
+			continue
+		}
 		work := 0
 		ts, _, placed := idx.under(scope, level, maxGrantWork, &work)
-		if level == "" || !placed {
+		if !placed {
 			idx.denyAll = true
 		}
 		for _, t := range ts {

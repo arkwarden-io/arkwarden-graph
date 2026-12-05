@@ -597,3 +597,48 @@ func TestAzureGrantsAreHashedWithTheRest(t *testing.T) {
 		}
 	}
 }
+
+// A deny assignment whose ID has no scope this reader places may be anywhere:
+// it makes every edge inferred and never panics, whatever the ID.
+func TestAzureMalformedDenyAssignments(t *testing.T) {
+	const marker = "/providers/Microsoft.Authorization/denyAssignments/d1"
+	for _, id := range []string{
+		"/subscriptions" + marker,
+		"/subscriptions/" + marker,
+		"/tenants/t1" + marker,
+		"/providers/Microsoft.Management/managementGroups/unknown" + marker,
+		marker,
+		"x" + marker,
+	} {
+		res := azureBuild(t, azureInventory(Resource{Type: "azapi_resource", ID: id}),
+			azureAssignment("1", azSub, azAlice, "User", "Reader", false))
+		got := strings.Join(azureEdges(res.Tables), "\n")
+		if !strings.Contains(got, "azure_rbac_deny/inferred") || strings.Contains(got, "azure_rbac_inherited/computed") {
+			t.Errorf("%s: edges:\n%s", id, got)
+		}
+	}
+}
+
+func TestAzureUnderNeverPanics(t *testing.T) {
+	x := &azureIndex{bySub: map[string][]azureTarget{}, mgSubs: map[string][]string{}}
+	for _, scope := range []string{"", "/", "/subscriptions", "/subscriptions/", "subscriptions", "/x", "//"} {
+		for _, level := range []string{"", "subscription", "resource_group", "resource", "management_group"} {
+			work := 0
+			if _, _, placed := x.under(scope, level, 10, &work); placed && level != "management_group" {
+				t.Errorf("%q at %q is placed", scope, level)
+			}
+		}
+	}
+}
+
+func FuzzAzureDenyScope(f *testing.F) {
+	for _, s := range []string{"", "/subscriptions" + azRA, azSub + "/providers/Microsoft.Authorization/denyAssignments/d", "\xff"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(_ *testing.T, id string) {
+		scope, level := azureScopeBefore(id, azureDenyMarker)
+		x := &azureIndex{bySub: map[string][]azureTarget{}, mgSubs: map[string][]string{}}
+		work := 0
+		x.under(scope, level, 10, &work)
+	})
+}

@@ -85,7 +85,7 @@ Replace the fixtures with your states and an export of what is live:
 
 ```sh
 arkwarden-import discover aws
-arkwarden-import export infrastructure --command discover --out-file inventory.json
+arkwarden-import export infrastructure --command discover --schema ocsf-inventory --out-file inventory.json
 ./arkwarden-graph snapshot build --state s3://acme-tfstate/prod/ --inventory inventory.json --label prod
 ```
 

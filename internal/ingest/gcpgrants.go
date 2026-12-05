@@ -183,10 +183,6 @@ type grantState struct {
 	cappedPrinc  int
 	cappedFanout int // grants that reach more resources than the cap, and reach the first ones
 	edges        int
-
-	// Azure: role assignments and role definitions, which make no edge.
-	azureAssignments, azureDefinitions                     int
-	azureMG, azureSub, azureGroup, azureResource, azureOdd int
 }
 
 // gcpGrant is one google_*_iam_member resource, read.

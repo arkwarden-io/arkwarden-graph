@@ -165,7 +165,7 @@ func BuildAll(reads []Read, invs []InventoryRead, o Options) (Result, error) {
 	}
 	b.addTrust(states)
 	b.addGrants()
-	b.addAzureGrants()
+	b.addAzureGrants(states)
 	b.addAccess(o.Access)
 	tables := b.redactTables(b.tables())
 	return Result{
@@ -251,9 +251,10 @@ type builder struct {
 	// trust is what the trust policies of roles held (see addTrust).
 	trust trustState
 
-	// grants is what the IAM grants of Google Cloud and the role assignments of
-	// Azure held (see addGrants).
+	// grants is what the IAM grants of Google Cloud held (see addGrants), and
+	// az what the role assignments of Azure did (see addAzureGrants).
 	grants grantState
+	az     azureState
 
 	// access is what the iam-lens files held (see addAccess).
 	access accessState

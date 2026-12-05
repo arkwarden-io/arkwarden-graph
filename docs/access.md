@@ -64,7 +64,7 @@ The reader names the members it keeps (`principal`, `service`, `action`, `level`
 
 # Google Cloud and Azure: grants a snapshot already holds
 
-`--iam-lens` is AWS only. For Google Cloud and Azure no separate tool is run and no file is given: `snapshot build` reads what the state and the inventory already put in the snapshot, the IDs of the IAM resources [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) lists, and adds edges of the same kinds. It calls no cloud API and reads no attribute value, and what the IDs do not hold is unknown, not guessed.
+`--iam-lens` is AWS only. For Google Cloud and Azure no separate tool is run and no file is given: `snapshot build` reads what the state and the inventory already put in the snapshot, and adds edges of the same kinds. For Google Cloud that is the IDs of the IAM resources [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) lists; for Azure it is what its state reader keeps of role assignments, which an ID does not hold (see below). It calls no cloud API, and what the data does not hold is unknown, not guessed.
 
 ## Google Cloud
 
@@ -96,15 +96,31 @@ IAM deny policies, organization policies and principal access boundaries are not
 
 ## Azure
 
-A snapshot holds the ID of an `azurerm_role_assignment`, and that ID names the scope it is made at (a management group, a subscription, a resource group or a resource) and nothing else. **No edge is made**, because what a `can_read`, `can_write` or `can_assume` edge starts at and ends in is not in the snapshot:
+Azure edges are made from what a **state** holds of role assignments, not from IDs alone: ArkWarden Import's state reader keeps, for an `azurerm_role_assignment`, its principal (`principal_id`, `principal_type`), scope, role (`role_definition_id` or `role_definition_name`) and whether it has a `condition` (the condition itself is never kept), and, for an `azurerm_role_definition` (a resource, or a data source, which is how a configuration reads a built-in role), its `actions`, `not_actions`, `data_actions` and `not_data_actions`. It keeps an `azurerm_management_group`'s parent and subscriptions and an `azurerm_management_group_subscription_association`, which place a subscription under a management group. An assignment that only an inventory lists has none of these and makes no edge. A state read before ArkWarden Import kept them has none of them either.
 
-| Needed | Where it is | In the snapshot |
-| --- | --- | --- |
-| the principal | `principal_id` of the assignment | no |
-| the role | `role_definition_id` or `role_definition_name` | no |
-| what the role allows | `permissions` (`actions`, `data_actions`, `not_actions`, `not_data_actions`) of an `azurerm_role_definition`, built-in roles included | no |
-| a condition | `condition` of the assignment | no |
-| deny assignments | not listed by ArkWarden Import, and `azurerm` has no resource for the ones Azure makes | no |
-| management groups | not listed: an assignment at one is counted, and not placed above the subscriptions | no |
+| The assignment | The edge |
+| --- | --- |
+| a role that allows a read, on a resource of the assignment's scope or under it | `can_read` from the principal, `computed`, `azure_rbac_assignment` at the scope itself and `azure_rbac_inherited` below it |
+| a role that allows a write or delete, the same | `can_write`, the same bases |
+| a role that allows `Microsoft.ManagedIdentity/userAssignedIdentities/assign/action`, on an `azurerm_user_assigned_identity` | `can_assume`: the principal can assign the identity to something, so run as it. `azure_rbac_assign_identity`, or `azure_rbac_assign_identity_inherited` |
+| a condition | the same edges, `inferred`, `azure_rbac_condition`: the condition is not evaluated |
+| a principal of type `Group`, or of no type the state says | `inferred`, `azure_rbac_group`: who is in a group is not in the snapshot |
+| a deny assignment in the snapshot (an inventory resource whose ID has `/providers/Microsoft.Authorization/denyAssignments/`) at or above the resource, or one whose scope cannot be placed | `inferred`, `azure_rbac_deny`: deny assignments are not evaluated |
+| a role that gives the access only if a `/*/` in one of its patterns may stand for `/` | `inferred`, `azure_rbac_wildcard` (see below) |
 
-`limits` says how many role assignments and role definitions the snapshot holds, and how many assignments are made at each level of scope, so a reader can tell that the data is there and who it is for is not. Nothing is marked "unknown" on a node: there is no column for it, and a `can_*` edge that was guessed would be worse than none. The attributes would have to be kept by the state reader of ArkWarden Import (`pkg/tfstate`, which keeps a trust policy's principals for an AWS role and nothing of Azure RBAC) before this can be done; a change there, and not here, would add them.
+**Scopes.** An assignment at a subscription, a resource group or a resource reaches every resource of the snapshot whose ID is at the scope or under it. One at a management group reaches the resources of the subscriptions a state puts under it, or under a management group under it, with `azurerm_management_group` or `azurerm_management_group_subscription_association`; ArkWarden Import does not list management groups, so these are there only where a root manages them. A management group no state puts a subscription under is unplaced: no edge, and `limits` counts it.
+
+**What a role reaches.** A permission is a name like `Microsoft.Storage/storageAccounts/read`, and `*` in it is any run of characters. A role is asked about a resource by its type (`Microsoft.Storage/storageAccounts`): it reads the resource if it allows `<type>/read`, or a read-named action or data action under the type (a name ending in `/read`, or `/action` for one that starts with `get`, `list` or `read`, such as `getSecret` or `listKeys`), and writes it if it allows `<type>/write` or `<type>/delete` or one under the type, with wildcards matched and `not_actions` taken out of the permissions block they are in. A not-action is not a deny: another block or another assignment may still allow it, and the edges of the others stay. An action such as `restart` is neither a read nor a write here and is not classed. Data actions count for the resource their type is under (a blob read for the storage account), so `can_read` means a read of the resource, its data included, as `can_read` does for iam-lens.
+
+**Built-in roles.** A role the state defines or reads with a data source has its permissions from the state. For the others there is a table (`azureBuiltinRoles` in `internal/ingest/azureroles.go`) of seventeen built-in roles, copied from the role pages on Learn (the URL is above each role, and the table is dated): Owner, Contributor, Reader, User Access Administrator, Role Based Access Control Administrator, Managed Identity Operator and Contributor, five Key Vault roles, three Storage Blob Data roles and Storage Account Contributor. A role not in it is unknown, not none.
+
+**What Microsoft does not document.** Managed Identity Operator is written with `Microsoft.ManagedIdentity/userAssignedIdentities/*/assign/action`, and Microsoft documents that it lets a principal assign an identity, whose action has no segment there. So `/*/` may stand for `/`; Microsoft does not say that this is how a wildcard matches, and an edge that holds only under it is inferred.
+
+**Unknown, not none.** These make no edge, and `limits` counts them:
+
+- an assignment no state holds the attributes of, and one whose `principal_id` is not an object ID;
+- a role whose permissions are not known: a custom role no state defines, a built-in role that is not in the table and no state reads, a role definition without permissions;
+- a scope the snapshot cannot place;
+- a resource of an inventory written with `--hash-ids`, whose IDs are hashes: no scope contains it.
+
+Deny assignments are not listed by ArkWarden Import, and `azurerm` has no resource for them; they only matter here if some other source puts one in the snapshot. Privileged Identity Management eligible assignments, ABAC conditions, classic administrators, and what an assignment of a role that grants roles (Owner, User Access Administrator) lets the principal do next are not followed. Edges are as old as the state they came from. At most 100,000 edges and 10,000 distinct principals are written, one assignment reaches at most 20,000 resources and 1,000,000 assignment and resource pairs are looked at in all; the caps are held while the edges are collected, the later assignments (in the order of their node IDs) are left out, and what is left out is counted.

@@ -34,6 +34,7 @@ State holds secrets, in attributes, in outputs and in the configuration of `terr
 - its `id` and `arn` (and, for a resource with neither, its resource identity, which is used for the account and region only);
 - its tags, or its labels on Google Cloud, for a managed resource and not for a data source (a data source's tags are the looked-up resource's, not one this state manages): the `tags` and `tags_all` attributes (AWS and Azure; `tags_all` wins where the two differ, so a provider's default tags are in) and the `labels` attribute, string values only, after the secret detectors (see below);
 - for an `aws_iam_role`, who its trust policy names: each statement's effect, its principals, whether it can assume the role and whether it has a condition (see [Who can assume a role](#who-can-assume-a-role)), never the policy's text;
+- for Azure, an `azurerm_role_assignment`'s principal, scope, role and whether it has a condition (never the condition), an `azurerm_role_definition`'s permission names and assignable scopes, and what places a subscription under an `azurerm_management_group` (see [Azure](access.md#azure)), kept to make the access edges and not written to the snapshot;
 - the names of the outputs, never their values;
 - the place each `terraform_remote_state` reads from: its backend, bucket or container, key or prefix, organization and workspace, never a credential.
 
@@ -56,6 +57,7 @@ A test builds a snapshot from states that hold planted secrets in attributes, ou
 | a module path | a `module_call` node for each call, and `contained_in` edges (`module_containment`, computed) from a resource to its module call, a call to the call around it, and a top-level call to the state root |
 | `terraform_remote_state` | a `reads_state_of` edge (`remote_state`, observed) from its data node to the state root of the state it reads, when that state is among the sources; otherwise to an `external` placeholder node, and `limits` names it |
 | an `aws_iam_role`'s trust policy | `can_assume` edges from the principals it names to the role (see [Who can assume a role](#who-can-assume-a-role)) |
+| an `azurerm_role_assignment` and the role it names | `can_read`, `can_write` and `can_assume` edges from its principal to the resources at its scope and below (see [Azure](access.md#azure)) |
 
 Edges follow `graph/v1`: `from` refers to, or depends on, `to`. So what a change breaks follows edges backwards from the thing that changes, across states through the `remote_state` edges.
 

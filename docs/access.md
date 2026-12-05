@@ -61,3 +61,50 @@ A file is read only up to 32 MiB, 10,000 results and 200,000 entries; a file pas
 ## What is never in a snapshot
 
 The reader names the members it keeps (`principal`, `service`, `action`, `level`, whether `conditions`, `ignoredConditions`, `dependsOnSessionName` or `allowedPatterns` are there, and whether the not-found lists are empty) and the decoder skips every other member. The conditions' keys and values, the grant details with their policy text, and the not-found principals and accounts are never kept; the service and action names choose the kind of edge, and are not written. The ARNs of the principals and of the resource are the identifiers of nodes, and are hashed with `--hash-ids` like the others; an account outside the estate that a principal names is hashed too, as in a trust policy. With `--hash-ids` the file's location and its digest are hashed, and the reason a file failed is not kept. `--drop-addresses` has nothing to drop from these edges.
+
+# Google Cloud and Azure: grants a snapshot already holds
+
+`--iam-lens` is AWS only. For Google Cloud and Azure no separate tool is run and no file is given: `snapshot build` reads what the state and the inventory already put in the snapshot, the IDs of the IAM resources [ArkWarden Import](https://github.com/arkwarden-io/arkwarden-import) lists, and adds edges of the same kinds. It calls no cloud API and reads no attribute value, and what the IDs do not hold is unknown, not guessed.
+
+## Google Cloud
+
+A `google_*_iam_member` resource has an ID of the scope, the role and the member, and a condition's title if it has one (`b/acme-assets roles/storage.objectViewer user:a@example.com`; a state writes the same with slashes). The build reads that and nothing else, for the types ArkWarden Import lists (`google_project_iam_member`, and the `*_iam_member` of buckets, service accounts, KMS key rings and keys, Pub/Sub topics and subscriptions and Cloud Run services) and any other `google_*_iam_member` whose resource the snapshot holds.
+
+| The grant | The edge |
+| --- | --- |
+| a role of the short list below, on a project | `can_read` or `can_write` from the member to every resource of the project the snapshot holds, `computed`, `gcp_iam_binding_inherited` |
+| the same, on a resource | to that resource, `gcp_iam_binding`, and to what the snapshot holds in it (a table in a dataset, by its `contained_in` edges), `gcp_iam_binding_inherited` |
+| `roles/iam.serviceAccountTokenCreator` or `roles/iam.workloadIdentityUser`, on a service account, or on a project, or on a resource that holds it | `can_assume` from the member to the service account: it can get its access token. `gcp_iam_token`, or `gcp_iam_token_inherited` |
+| `roles/iam.serviceAccountUser` (and the basic roles `editor` and `owner`, which hold `actAs`), the same | `can_assume`: it can run things as the service account. `gcp_iam_act_as`, or `gcp_iam_act_as_inherited`. Where both apply to one pair, the token edge is kept |
+| a grant with a condition's title | the same edges, `inferred`, `gcp_iam_condition`: the condition's expression is not in the ID, so it is not read or evaluated |
+| a member of `group:`, `domain:` or `principalSet:`, `allUsers` or `allAuthenticatedUsers` | the same, `inferred`, `gcp_iam_group` or `gcp_iam_public`: who is in a group is not in the snapshot |
+| any grant, where an IAM deny policy (`google_iam_deny_policy`) is in the snapshot for the project, or one whose parent is not known | the same, `inferred`, `gcp_iam_deny`: deny policies are not evaluated |
+
+A member that is a service account the snapshot holds starts the edge at that node, so an impersonation chain (`ci` can get a token for `deployer`, which can act as `app`, which can write a bucket) is a walk along `can_assume`, `can_read` and `can_write` edges, as [`blast(..., true)`](sql-dialect.md) follows them. Any other member is an `external` placeholder (`service_account`, `user`, `group`, `domain`, `workload_identity_principal`, `workload_identity_pool` or `any_principal`) with the member as its native ID, hashed with `--hash-ids` like the others. Where two grants give one edge, the stronger confidence wins, then a direct grant over an inherited one.
+
+A role reaches only the resources its permissions are about: a project grant of a Cloud Storage role reaches the buckets of the project, a service account role its service accounts, and the basic roles every resource. The roles that are classed are the basic roles (`viewer`, `editor`, `owner`), the four service account roles above and `roles/iam.serviceAccountAdmin`, `roles/resourcemanager.projectIamAdmin`, and a few data roles of Cloud Storage, Pub/Sub, BigQuery and Secret Manager, each checked against the permission lists in Google's IAM documentation (the table is `gcpRoles` in `internal/ingest/gcpgrants.go`, with the page of each group). The service account roles also hold `get` and `list` of service accounts, so they make `can_read` to them; `roles/iam.workloadIdentityUser` does not hold `actAs`, and `roles/iam.serviceAccountAdmin` holds neither `actAs` nor `getAccessToken`. `roles/editor` and `roles/owner` hold `actAs` and not `getAccessToken`. Their `can_read` and `can_write` mean what they mean for iam-lens above: a class of action, not access to the data.
+
+**Unknown, not none.** These make no edge, and `limits` counts them:
+
+- a role not in the list, and every custom role: what a custom role allows is the `permissions` of its `google_project_iam_custom_role`, an attribute that a snapshot never holds;
+- `google_*_iam_binding`, `_iam_policy` and `_iam_audit_config`: their members are an attribute (the ID of a binding has the role and no member);
+- a grant on a folder or the organization: no inventory says which folder holds a project, so it cannot be passed down to one (ArkWarden Import lists projects only), and a grant on a resource the snapshot does not hold;
+- deleted principals, the legacy `projectOwner:`, `projectEditor:` and `projectViewer:` members, and an ID with a workload identity member that holds slashes;
+- a grant from an inventory written with `--hash-ids`, whose IDs are hashes, and one whose ID is of a shape not read.
+
+IAM deny policies, organization policies and principal access boundaries are not applied. The grants are as old as the state or inventory they came from. At most 100,000 edges and 10,000 distinct members are written, one grant reaches at most 20,000 resources and 1,000,000 grant and resource pairs are looked at in all; the caps are held while the edges are collected, the later grants (in the order of their node IDs) are left out, and what is left out is counted.
+
+## Azure
+
+A snapshot holds the ID of an `azurerm_role_assignment`, and that ID names the scope it is made at (a management group, a subscription, a resource group or a resource) and nothing else. **No edge is made**, because what a `can_read`, `can_write` or `can_assume` edge starts at and ends in is not in the snapshot:
+
+| Needed | Where it is | In the snapshot |
+| --- | --- | --- |
+| the principal | `principal_id` of the assignment | no |
+| the role | `role_definition_id` or `role_definition_name` | no |
+| what the role allows | `permissions` (`actions`, `data_actions`, `not_actions`, `not_data_actions`) of an `azurerm_role_definition`, built-in roles included | no |
+| a condition | `condition` of the assignment | no |
+| deny assignments | not listed by ArkWarden Import, and `azurerm` has no resource for the ones Azure makes | no |
+| management groups | not listed: an assignment at one is counted, and not placed above the subscriptions | no |
+
+`limits` says how many role assignments and role definitions the snapshot holds, and how many assignments are made at each level of scope, so a reader can tell that the data is there and who it is for is not. Nothing is marked "unknown" on a node: there is no column for it, and a `can_*` edge that was guessed would be worse than none. The attributes would have to be kept by the state reader of ArkWarden Import (`pkg/tfstate`, which keeps a trust policy's principals for an AWS role and nothing of Azure RBAC) before this can be done; a change there, and not here, would add them.

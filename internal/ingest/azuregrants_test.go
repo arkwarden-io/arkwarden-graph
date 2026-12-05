@@ -30,12 +30,46 @@ func TestAzureAssignmentScope(t *testing.T) {
 		{"/tenants/t1" + azRA + "a7", "", ""},
 		{azSub + azRA, "", ""},
 		{azSub + azRA + "a8/extra", "", ""},
+		// Not UTF-8, a control character, too long: no scope. "İ" is a letter
+		// whose lower case is longer, which moved the indexes of the first
+		// version of this function past the end of the ID.
+		{azSub + azRA + "a9\xff", "", ""},
+		{azSub + azRA + "a\x00", "", ""},
+		{azSub + "/resourceGroups/" + strings.Repeat("a", maxGrantLen) + azRA + "b", "", ""},
 	} {
 		scope, level := azureAssignmentScope(tc.id)
 		if !strings.EqualFold(scope, tc.scope) || level != tc.level {
 			t.Errorf("%s: %q %q, want %q %q", tc.id, scope, level, tc.scope, tc.level)
 		}
 	}
+}
+
+// Non-ASCII IDs never panic, and a scope is always a prefix of the ID.
+func TestAzureAssignmentScopeNonASCII(t *testing.T) {
+	for _, id := range []string{
+		"/subscriptions/İİİİ" + azRA + "x",
+		"İİİİİİİİİİ/providers/Microsoft.Authorization/roleAssignments/x",
+		azGroup + "/providers/Microsoft.Compute/virtualMachines/vm-ſ-K" + azRA + "x",
+		azSub + "/resourceGroups/rg-ß" + azRA + "x",
+		"/subscriptions/\u212a/resourceGroups/\u212a" + azRA + "x",
+	} {
+		scope, level := azureAssignmentScope(id)
+		if scope != "" && (!strings.HasPrefix(id, scope) || level == "") {
+			t.Errorf("%q: scope %q level %q", id, scope, level)
+		}
+	}
+}
+
+func FuzzAzureAssignmentScope(f *testing.F) {
+	for _, s := range []string{azSub + azRA + "a", azGroup + azRA + "a", "İ" + azRA + "a", "\xff" + azRA, ""} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, id string) {
+		scope, level := azureAssignmentScope(id)
+		if scope != "" && (!strings.HasPrefix(id, scope) || level == "") {
+			t.Errorf("%q: scope %q level %q", id, scope, level)
+		}
+	})
 }
 
 // What a snapshot of Azure holds of RBAC is the scope of each assignment and

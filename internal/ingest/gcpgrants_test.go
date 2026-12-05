@@ -5,6 +5,7 @@ package ingest
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -137,7 +138,16 @@ func TestGCPGrants(t *testing.T) {
 				"can_assume/gcp_iam_act_as_inherited/computed user:ops@example.com -> " + saPath + saCI,
 				"can_assume/gcp_iam_act_as_inherited/computed user:ops@example.com -> " + saPath + saApp,
 			},
-			not: []string{"-> " + grantBucket, "can_read", "can_write"},
+			not: []string{"-> " + grantBucket, "can_write"},
+		},
+		{
+			name:   "a service's role on a project reaches only that service's resources",
+			grants: []Resource{grant("google_project_iam_member", "acme-prod roles/storage.objectAdmin user:fay@example.com")},
+			want: []string{
+				"can_read/gcp_iam_binding_inherited/computed user:fay@example.com -> " + grantBucket,
+				"can_write/gcp_iam_binding_inherited/computed user:fay@example.com -> " + grantBucket,
+			},
+			not: []string{"-> " + grantInst, "-> " + grantTable, "-> " + saPath, "can_assume"},
 		},
 		{
 			name: "token creator wins over actAs for the same pair",
@@ -364,3 +374,74 @@ func TestGCPGrantsFromState(t *testing.T) {
 		t.Errorf("missing %q\nhave:\n%s", want, got)
 	}
 }
+
+// A snapshot of any size is held to the caps while its edges are collected:
+// many grants over a large project make no more edges than the cap, say so, and
+// do the same whatever the order of the input.
+func TestGCPGrantsStayWithinTheCaps(t *testing.T) {
+	const resources, users = 3000, 60 // 180,000 read edges asked for, 100,000 allowed
+	var res []Resource
+	for i := 0; i < resources; i++ {
+		res = append(res, Resource{Cloud: "gcp", Account: "acme-prod", Type: "google_pubsub_topic",
+			ID: "projects/acme-prod/topics/t" + itoa(i), Status: "unmanaged", Basis: "none"})
+	}
+	for i := 0; i < users; i++ {
+		res = append(res, Resource{Cloud: "gcp", Account: "acme-prod", Type: "google_project_iam_member",
+			ID: "acme-prod roles/viewer user:u" + itoa(i) + "@example.com", Status: "unmanaged", Basis: "none"})
+	}
+	inv := Inventory{Location: "big.json", Schema: SchemaInventory, Tool: "arkwarden-import", Resources: res}
+	inv.Digest = digestOf(inv)
+	out, err := BuildAll(nil, []InventoryRead{{Location: inv.Location, Inv: inv}}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := len(grantEdges(out.Tables))
+	if n != maxGrantEdges {
+		t.Errorf("%d edges, want the cap %d", n, maxGrantEdges)
+	}
+	if !strings.Contains(out.Limits, "the caps of 100000 Google IAM edges") {
+		t.Errorf("limits do not say the cap was reached:\n%s", out.Limits)
+	}
+}
+
+func TestGCPGrantsCapPrincipalsAndFanOut(t *testing.T) {
+	var res []Resource
+	// More distinct members than the cap, each on one bucket.
+	for i := 0; i < maxGrantPrincipals+50; i++ {
+		res = append(res, Resource{Cloud: "gcp", Account: "acme-prod", Type: "google_storage_bucket_iam_member",
+			ID: "b/" + grantBucket + " roles/storage.objectViewer user:u" + itoa(i) + "@example.com", Status: "unmanaged", Basis: "none"})
+	}
+	inv := grantInventory(res...)
+	out, err := BuildAll(nil, inv, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	members := map[string]bool{}
+	for _, e := range grantEdges(out.Tables) {
+		members[strings.Fields(e)[1]] = true
+	}
+	if len(members) != maxGrantPrincipals {
+		t.Errorf("%d members, want the cap %d", len(members), maxGrantPrincipals)
+	}
+	// One grant on a project of more resources than the fan-out cap.
+	var big []Resource
+	for i := 0; i < maxGrantFanout+10; i++ {
+		big = append(big, Resource{Cloud: "gcp", Account: "acme-prod", Type: "google_pubsub_topic",
+			ID: "projects/acme-prod/topics/t" + itoa(i), Status: "unmanaged", Basis: "none"})
+	}
+	big = append(big, Resource{Cloud: "gcp", Account: "acme-prod", Type: "google_project_iam_member", ID: "acme-prod roles/viewer user:a@example.com", Status: "unmanaged", Basis: "none"})
+	in2 := Inventory{Location: "fan.json", Schema: SchemaInventory, Tool: "arkwarden-import", Resources: big}
+	in2.Digest = digestOf(in2)
+	out2, err := BuildAll(nil, []InventoryRead{{Location: in2.Location, Inv: in2}}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(grantEdges(out2.Tables)); n != maxGrantFanout {
+		t.Errorf("%d edges, want the fan-out cap %d", n, maxGrantFanout)
+	}
+	if !strings.Contains(out2.Limits, "reach more than 20000 resources") {
+		t.Errorf("limits: %s", out2.Limits)
+	}
+}
+
+func itoa(i int) string { return strconv.Itoa(i) }

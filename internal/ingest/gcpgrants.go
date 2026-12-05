@@ -5,6 +5,7 @@ package ingest
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -57,12 +58,18 @@ const (
 	typeGCPPublic         = "any_principal"
 )
 
-// What every grant of the snapshot may add: past either cap, edges are counted
-// and left out, in the order of the principals, so the same snapshot is built
-// whatever the order the nodes were read in.
+// What every grant of the snapshot may add. The caps are held while the edges
+// are collected, so a snapshot of any size allocates no more than they allow:
+// past a cap, a new edge is counted and left out. Grants are taken in the
+// order of their node IDs, so the same snapshot gives the same edges whatever
+// the order it was read in. maxGrantFanout is the most resources one grant
+// reaches, and maxGrantWork the most (grant, resource) pairs looked at in all;
+// a grant past either is counted.
 const (
 	maxGrantEdges      = 100000
 	maxGrantPrincipals = 10000
+	maxGrantFanout     = 20000
+	maxGrantWork       = 1000000
 	// maxGrantLen is the longest binding ID read.
 	maxGrantLen = 4096
 )
@@ -71,44 +78,92 @@ const (
 // that is not in the table is not guessed at: it makes no edge, and is counted.
 type roleAccess struct {
 	read, write, actAs, token bool
+	// types are the Terraform types of the resources the role's permissions
+	// are about: a service's role grants nothing on another service's
+	// resources, so a project grant of it reaches only these. nil is every
+	// resource (the basic roles).
+	types []string
 }
 
-// gcpRoles holds the roles whose permissions are fixed and published by
-// Google: the three basic roles and the few predefined roles that decide
-// service account impersonation or give plain read or write access to a
-// service's data. The table is small on purpose: a role missing from it is
-// "unknown", not "none". A custom role's permissions are an attribute of a
-// google_project_iam_custom_role, which no snapshot holds.
+var (
+	saTypes       = []string{"google_service_account"}
+	bucketTypes   = []string{"google_storage_bucket"}
+	bigqueryTypes = []string{"google_bigquery_dataset", "google_bigquery_table", "google_bigquery_routine"}
+	pubsubTypes   = []string{"google_pubsub_topic", "google_pubsub_subscription", "google_pubsub_schema"}
+	secretTypes   = []string{"google_secret_manager_secret", "google_secret_manager_regional_secret"}
+	projectTypes  = []string{"google_project"}
+)
+
+// gcpRoles holds the roles whose permissions Google publishes and this package
+// classes. read is any get, list or read-data permission; write any
+// create, update, delete, publish or setIamPolicy one; actAs is
+// iam.serviceAccounts.actAs and token iam.serviceAccounts.getAccessToken. Each
+// group was checked against Google's per-service role pages on 2026-12-05 (the
+// URL is above the group). The table is small on purpose: a role missing from
+// it is "unknown", not "none". A custom role's permissions are an attribute of
+// a google_project_iam_custom_role, which no snapshot holds.
 var gcpRoles = map[string]roleAccess{
+	// Basic roles. https://cloud.google.com/iam/docs/roles-overview describes
+	// them only in words (viewer reads, editor adds changes to state, owner
+	// adds roles and permissions); that actAs is in owner and editor, and
+	// getAccessToken in neither, is from the permission rows of
+	// https://cloud.google.com/iam/docs/roles-permissions/iam
+	// (iam.serviceAccounts.actAs lists roles/owner and roles/editor;
+	// getAccessToken lists only Token Creator, Workload Identity User and
+	// service agents; viewer is in neither).
 	"roles/viewer": {read: true},
 	"roles/editor": {read: true, write: true, actAs: true},
 	"roles/owner":  {read: true, write: true, actAs: true},
 
-	"roles/iam.serviceAccountUser":         {actAs: true},
-	"roles/iam.serviceAccountTokenCreator": {token: true},
-	"roles/iam.workloadIdentityUser":       {token: true},
-	"roles/iam.serviceAccountAdmin":        {write: true},
+	// https://cloud.google.com/iam/docs/roles-permissions/iam
+	// User: actAs, get, list. Token Creator: getAccessToken, signBlob, signJwt,
+	// implicitDelegation, getOpenIdToken, get, list. Workload Identity User:
+	// getAccessToken, getOpenIdToken, get, list (no actAs). Admin: create,
+	// delete, update, get, list, getIamPolicy, setIamPolicy (no actAs, no
+	// getAccessToken).
+	"roles/iam.serviceAccountUser":         {read: true, actAs: true, types: saTypes},
+	"roles/iam.serviceAccountTokenCreator": {read: true, token: true, types: saTypes},
+	"roles/iam.workloadIdentityUser":       {read: true, token: true, types: saTypes},
+	"roles/iam.serviceAccountAdmin":        {read: true, write: true, types: saTypes},
 
-	"roles/resourcemanager.projectIamAdmin": {write: true},
+	// https://cloud.google.com/iam/docs/roles-permissions/resourcemanager
+	// Project IAM Admin: projects get, getIamPolicy and setIamPolicy, policy
+	// bindings; no actAs, no getAccessToken.
+	"roles/resourcemanager.projectIamAdmin": {read: true, write: true, types: projectTypes},
 
-	"roles/storage.objectViewer":  {read: true},
-	"roles/storage.objectCreator": {write: true},
-	"roles/storage.objectAdmin":   {read: true, write: true},
-	"roles/storage.admin":         {read: true, write: true},
+	// https://cloud.google.com/iam/docs/roles-permissions/storage
+	// objectViewer: objects get, list. objectCreator: objects create (no get).
+	// objectAdmin and storage.admin: objects get, list, create, delete,
+	// setIamPolicy; admin adds buckets create, delete, setIamPolicy.
+	"roles/storage.objectViewer":  {read: true, types: bucketTypes},
+	"roles/storage.objectCreator": {write: true, types: bucketTypes},
+	"roles/storage.objectAdmin":   {read: true, write: true, types: bucketTypes},
+	"roles/storage.admin":         {read: true, write: true, types: bucketTypes},
 
-	"roles/bigquery.dataViewer": {read: true},
-	"roles/bigquery.dataEditor": {read: true, write: true},
+	// https://cloud.google.com/iam/docs/roles-permissions/bigquery
+	// dataViewer: tables getData, get, list. dataEditor adds tables create,
+	// update, updateData, delete.
+	"roles/bigquery.dataViewer": {read: true, types: bigqueryTypes},
+	"roles/bigquery.dataEditor": {read: true, write: true, types: bigqueryTypes},
 
-	"roles/pubsub.viewer":     {read: true},
-	"roles/pubsub.subscriber": {read: true},
-	"roles/pubsub.publisher":  {write: true},
-	"roles/pubsub.editor":     {read: true, write: true},
-	"roles/pubsub.admin":      {read: true, write: true},
+	// https://cloud.google.com/iam/docs/roles-permissions/pubsub
+	// viewer: get and list. subscriber: subscriptions.consume (pulls messages),
+	// snapshots.seek. publisher: topics.publish only. editor: create, update,
+	// delete, publish, consume, no setIamPolicy. admin: pubsub.* with
+	// setIamPolicy.
+	"roles/pubsub.viewer":     {read: true, types: pubsubTypes},
+	"roles/pubsub.subscriber": {read: true, types: pubsubTypes},
+	"roles/pubsub.publisher":  {write: true, types: pubsubTypes},
+	"roles/pubsub.editor":     {read: true, write: true, types: pubsubTypes},
+	"roles/pubsub.admin":      {read: true, write: true, types: pubsubTypes},
 
-	"roles/secretmanager.secretAccessor":     {read: true},
-	"roles/secretmanager.viewer":             {read: true},
-	"roles/secretmanager.secretVersionAdder": {write: true},
-	"roles/secretmanager.admin":              {read: true, write: true},
+	// https://cloud.google.com/iam/docs/roles-permissions/secretmanager
+	// secretAccessor: versions.access. viewer: get, list. secretVersionAdder:
+	// versions.add, secrets.rotate. admin: secretmanager.*.
+	"roles/secretmanager.secretAccessor":     {read: true, types: secretTypes},
+	"roles/secretmanager.viewer":             {read: true, types: secretTypes},
+	"roles/secretmanager.secretVersionAdder": {write: true, types: secretTypes},
+	"roles/secretmanager.admin":              {read: true, write: true, types: secretTypes},
 }
 
 // grantState counts what the Google grants held that no edge was made of, for
@@ -126,6 +181,7 @@ type grantState struct {
 	deny         int // IAM deny policies in the snapshot
 	cappedEdges  int
 	cappedPrinc  int
+	cappedFanout int // grants that reach more resources than the cap, and reach the first ones
 	edges        int
 
 	// Azure: role assignments and role definitions, which make no edge.
@@ -204,6 +260,11 @@ func parseGrantID(id string) (scope, role, member string, conditional, ok bool) 
 type grantEnd struct {
 	ids       []string // the nodes the grant reaches
 	inherited map[string]bool
+	// all says every node of ids is reached through the project, not at it.
+	all bool
+	// capped says the grant reaches more nodes than the fan-out cap, and ids
+	// holds the first ones.
+	capped bool
 }
 
 // gcpIndex is what grants are resolved against: the Google resources of the
@@ -279,7 +340,7 @@ func (b *builder) gcpIndex() gcpIndex {
 // it (a table in a dataset). It reports false for a scope the snapshot cannot
 // place: a folder or the organization, which no inventory lists the projects of,
 // or a resource the snapshot lacks.
-func (x gcpIndex) target(g gcpGrant) (grantEnd, bool) {
+func (x gcpIndex) target(g gcpGrant, limit int) (grantEnd, bool) {
 	end := grantEnd{inherited: map[string]bool{}}
 	switch g.typ {
 	case "google_project":
@@ -291,10 +352,10 @@ func (x gcpIndex) target(g gcpGrant) (grantEnd, bool) {
 			return end, false
 		}
 		// The project's own resources are reached through it, not at it.
-		for _, id := range ids {
-			end.ids = append(end.ids, id)
-			end.inherited[id] = true
+		if len(ids) > limit {
+			ids, end.capped = ids[:limit], true
 		}
+		end.ids, end.all = ids, true
 		return end, true
 	case "google_folder", "google_organization":
 		return end, false
@@ -314,6 +375,10 @@ func (x gcpIndex) target(g gcpGrant) (grantEnd, bool) {
 	var walk func(id string, depth int)
 	walk = func(id string, depth int) {
 		if seen[id] {
+			return
+		}
+		if len(end.ids) >= limit {
+			end.capped = true
 			return
 		}
 		seen[id] = true
@@ -418,11 +483,23 @@ func (b *builder) addGrants() {
 
 func (b *builder) grantEdges(x gcpIndex, grants []gcpGrant) {
 	agg := map[grantKey]grantVal{}
+	members := map[string]bool{}
+	work := 0
 	for _, g := range grants {
-		end, ok := x.target(g)
+		// Past the budget of work, or with every edge and principal the caps
+		// allow already held, a grant is counted and not walked: what a
+		// snapshot of any size may allocate here is bounded by the caps.
+		if work >= maxGrantWork {
+			b.grants.cappedEdges++
+			continue
+		}
+		end, ok := x.target(g, maxGrantFanout)
 		if !ok {
 			b.grants.unplaced++
 			continue
+		}
+		if end.capped {
+			b.grants.cappedFanout++
 		}
 		if g.conditional {
 			b.grants.conditional++
@@ -436,8 +513,12 @@ func (b *builder) grantEdges(x gcpIndex, grants []gcpGrant) {
 			continue
 		}
 		for _, to := range end.ids {
+			work++
 			t := b.nodes[to]
-			inh := end.inherited[to]
+			if acc.types != nil && !slices.Contains(acc.types, t.TFType) {
+				continue
+			}
+			inh := end.all || end.inherited[to]
 			put := func(kind, basis string, order int) {
 				conf := snapshot.Computed
 				if g.conditional || x.denied(t) || memberInferred(g.member) {
@@ -455,17 +536,25 @@ func (b *builder) grantEdges(x gcpIndex, grants []gcpGrant) {
 				}
 				k := grantKey{kind, g.member, to}
 				v := grantVal{basis: basis, source: g.node.SourceID, conf: conf, order: order}
-				if old, ok := agg[k]; !ok || v.better(old) {
+				old, seen := agg[k]
+				switch {
+				case seen:
+					if v.better(old) {
+						agg[k] = v
+					}
+				case !members[g.member] && len(members) >= maxGrantPrincipals:
+					b.grants.cappedPrinc++
+				case len(agg) >= maxGrantEdges:
+					b.grants.cappedEdges++
+				default:
+					members[g.member] = true
 					agg[k] = v
 				}
 			}
 			direct := BasisGCPBinding
-			if inh {
-				direct = BasisGCPBindingInherited
-			}
 			order := 0
 			if inh {
-				order = 2
+				direct, order = BasisGCPBindingInherited, 2
 			}
 			if acc.read {
 				put(snapshot.EdgeCanRead, direct, order)
@@ -491,6 +580,12 @@ func (b *builder) grantEdges(x gcpIndex, grants []gcpGrant) {
 			}
 		}
 	}
+	b.emitGrants(x, agg)
+}
+
+// emitGrants writes the edges collected, in the order of the members, so that
+// the nodes of the members are made in the same order every time.
+func (b *builder) emitGrants(x gcpIndex, agg map[grantKey]grantVal) {
 	keys := make([]grantKey, 0, len(agg))
 	for k := range agg {
 		keys = append(keys, k)
@@ -511,26 +606,19 @@ func (b *builder) grantEdges(x gcpIndex, grants []gcpGrant) {
 		v := agg[k]
 		p, ok := principals[k.principal]
 		if !ok && !rejected[k.principal] {
-			if len(principals) >= maxGrantPrincipals {
-				b.grants.cappedPrinc++
-				continue
-			}
 			p, ok = b.gcpPrincipal(x, k.principal, v.source)
 			if !ok {
 				rejected[k.principal] = true
 				b.grants.skipped++
-				continue
+			} else {
+				principals[k.principal] = p
 			}
-			principals[k.principal] = p
 		}
-		switch {
-		case rejected[k.principal]:
-		case b.grants.edges >= maxGrantEdges:
-			b.grants.cappedEdges++
-		default:
-			b.addEdge(k.kind, v.basis, v.conf, p.id, k.resource, v.source)
-			b.grants.edges++
+		if rejected[k.principal] {
+			continue
 		}
+		b.addEdge(k.kind, v.basis, v.conf, p.id, k.resource, v.source)
+		b.grants.edges++
 	}
 }
 
@@ -626,7 +714,10 @@ func (b *builder) grantLimits() []string {
 		s = append(s, fmt.Sprintf("%d members of Google IAM grants (deleted principals, the legacy projectOwner, projectEditor and projectViewer members, and others) are not turned into edges.", g.skipped))
 	}
 	if g.cappedEdges > 0 || g.cappedPrinc > 0 {
-		s = append(s, fmt.Sprintf("the caps of %d Google IAM edges and %d principals were reached: %d edges are left out.", maxGrantEdges, maxGrantPrincipals, g.cappedEdges+g.cappedPrinc))
+		s = append(s, fmt.Sprintf("the caps of %d Google IAM edges, %d principals and %d grant-resource pairs were reached: %d edges or grants are left out, the later ones in the order of the grants' node IDs.", maxGrantEdges, maxGrantPrincipals, maxGrantWork, g.cappedEdges+g.cappedPrinc))
+	}
+	if g.cappedFanout > 0 {
+		s = append(s, fmt.Sprintf("%d Google IAM grants reach more than %d resources: only the first %d, in the order of the nodes' IDs, have an edge.", g.cappedFanout, maxGrantFanout, maxGrantFanout))
 	}
 	return s
 }

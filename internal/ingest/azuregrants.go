@@ -6,6 +6,7 @@ package ingest
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
@@ -17,12 +18,18 @@ import (
 // resource. An ID of another shape has no scope.
 func azureAssignmentScope(id string) (scope, level string) {
 	const marker = "/providers/microsoft.authorization/roleassignments/"
-	i := strings.LastIndex(strings.ToLower(id), marker)
-	if i <= 0 || strings.Contains(id[i+len(marker):], "/") || i+len(marker) == len(id) {
+	if len(id) > maxGrantLen || !utf8.ValidString(id) || hasControl(id) {
+		return "", ""
+	}
+	// Every index is taken on a string of the length of id: only ASCII letters
+	// are folded, so a character whose lower case is longer cannot move them.
+	lower := asciiLower(id)
+	i := strings.LastIndex(lower, marker)
+	if i <= 0 || strings.Contains(lower[i+len(marker):], "/") || i+len(marker) == len(lower) {
 		return "", ""
 	}
 	scope = id[:i]
-	parts := strings.Split(strings.ToLower(strings.Trim(scope, "/")), "/")
+	parts := strings.Split(strings.Trim(lower[:i], "/"), "/")
 	switch {
 	case len(parts) == 4 && parts[0] == "providers" && parts[1] == "microsoft.management" && parts[2] == "managementgroups":
 		return scope, "management_group"
@@ -34,6 +41,18 @@ func azureAssignmentScope(id string) (scope, level string) {
 		return scope, "resource"
 	}
 	return "", ""
+}
+
+// asciiLower folds A-Z to lower case and leaves every other byte as it is, so
+// the result has the length of s.
+func asciiLower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if 'A' <= c && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
+		}
+	}
+	return string(b)
 }
 
 // addAzureGrants counts the role assignments and role definitions of Azure the

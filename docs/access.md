@@ -82,7 +82,7 @@ A `google_*_iam_member` resource has an ID of the scope, the role and the member
 
 A member that is a service account the snapshot holds starts the edge at that node, so an impersonation chain (`ci` can get a token for `deployer`, which can act as `app`, which can write a bucket) is a walk along `can_assume`, `can_read` and `can_write` edges, as [`blast(..., true)`](sql-dialect.md) follows them. Any other member is an `external` placeholder (`service_account`, `user`, `group`, `domain`, `workload_identity_principal`, `workload_identity_pool` or `any_principal`) with the member as its native ID, hashed with `--hash-ids` like the others. Where two grants give one edge, the stronger confidence wins, then a direct grant over an inherited one.
 
-The roles that are classed are the basic roles (`viewer`, `editor`, `owner`), the four service account roles above and `roles/iam.serviceAccountAdmin`, `roles/resourcemanager.projectIamAdmin`, and a few data roles of Cloud Storage, Pub/Sub, BigQuery and Secret Manager whose permissions are fixed. The table is `gcpRoles` in `internal/ingest/gcpgrants.go`. Their `can_read` and `can_write` mean what they mean for iam-lens above: a class of action, not access to the data.
+A role reaches only the resources its permissions are about: a project grant of a Cloud Storage role reaches the buckets of the project, a service account role its service accounts, and the basic roles every resource. The roles that are classed are the basic roles (`viewer`, `editor`, `owner`), the four service account roles above and `roles/iam.serviceAccountAdmin`, `roles/resourcemanager.projectIamAdmin`, and a few data roles of Cloud Storage, Pub/Sub, BigQuery and Secret Manager, each checked against the permission lists in Google's IAM documentation (the table is `gcpRoles` in `internal/ingest/gcpgrants.go`, with the page of each group). The service account roles also hold `get` and `list` of service accounts, so they make `can_read` to them; `roles/iam.workloadIdentityUser` does not hold `actAs`, and `roles/iam.serviceAccountAdmin` holds neither `actAs` nor `getAccessToken`. `roles/editor` and `roles/owner` hold `actAs` and not `getAccessToken`. Their `can_read` and `can_write` mean what they mean for iam-lens above: a class of action, not access to the data.
 
 **Unknown, not none.** These make no edge, and `limits` counts them:
 
@@ -92,7 +92,7 @@ The roles that are classed are the basic roles (`viewer`, `editor`, `owner`), th
 - deleted principals, the legacy `projectOwner:`, `projectEditor:` and `projectViewer:` members, and an ID with a workload identity member that holds slashes;
 - a grant from an inventory written with `--hash-ids`, whose IDs are hashes, and one whose ID is of a shape not read.
 
-IAM deny policies, organization policies and principal access boundaries are not applied. The grants are as old as the state or inventory they came from. At most 100,000 edges and 10,000 distinct members are written, in the order of the members, and the rest is counted.
+IAM deny policies, organization policies and principal access boundaries are not applied. The grants are as old as the state or inventory they came from. At most 100,000 edges and 10,000 distinct members are written, one grant reaches at most 20,000 resources and 1,000,000 grant and resource pairs are looked at in all; the caps are held while the edges are collected, the later grants (in the order of their node IDs) are left out, and what is left out is counted.
 
 ## Azure
 

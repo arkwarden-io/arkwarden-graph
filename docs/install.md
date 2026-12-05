@@ -6,7 +6,7 @@ Download an archive from the [releases page](https://github.com/arkwarden-io/ark
 
 The archives are named `arkwarden-graph_<version>_<os>_<arch>`, `.tar.gz` on Linux, macOS and the BSDs and `.zip` on Windows.
 
-**With the query engine.** `query`, `verify --answer` and `serve-mcp` need the DuckDB engine, which needs cgo, so these are built natively on a runner of their own platform. DuckDB ships prebuilt libraries for five platforms, and these are those five:
+**With the query engine.** `query`, `verify --answer` and `serve-mcp` need the DuckDB engine, which needs cgo, so these are built natively on a runner of their own platform. DuckDB ships prebuilt libraries for five platforms. The release builds four of them, listed here; the fifth, Windows on x86-64, is not released with the engine (see below):
 
 | Platform | Archive ends in |
 | --- | --- |
@@ -17,7 +17,7 @@ The archives are named `arkwarden-graph_<version>_<os>_<arch>`, `.tar.gz` on Lin
 
 They are about 80 MB unpacked.
 
-**Without the query engine.** Every other platform gets a pure-Go build, built with `-tags noduckdb`, whose name ends in `_noquery` before the extension: for example `_linux_386_noquery.tar.gz`, `_linux_riscv64_noquery.tar.gz`, `_freebsd_amd64_noquery.tar.gz` and `_windows_amd64_noquery.zip`. Windows has no build with the query engine yet: DuckDB's prebuilt Windows library does not link with the current MinGW-w64 toolchain. Linux on x86-64 and Arm64 also have a `_noquery` archive, for images that cannot run the full build (below). A `_noquery` binary is about 45 MB, with the four state stores and the Sigstore client that `snapshot sign` and signature checks use. `snapshot build`, `snapshot sign`, `snapshot verify` and `diff` work as usual; `query`, `verify --answer` and `serve-mcp` say that the build has no query engine and print the SQL to run with DuckDB on the snapshot folder.
+**Without the query engine.** Every other platform gets a pure-Go build, built with `-tags noduckdb`, whose name ends in `_noquery` before the extension: for example `_linux_386_noquery.tar.gz`, `_linux_riscv64_noquery.tar.gz`, `_freebsd_amd64_noquery.tar.gz` and `_windows_amd64_noquery.zip`. Windows has no build with the query engine yet: DuckDB's prebuilt Windows library does not link with the current MinGW-w64 toolchain. The Windows archives are cross-built without cgo on a Linux runner; CI builds them but does not run them, so the Windows binary has not been exercised on Windows. Linux on x86-64 and Arm64 also have a `_noquery` archive, for images that cannot run the full build (below). A `_noquery` binary is about 45 MB, with the four state stores and the Sigstore client that `snapshot sign` and signature checks use. `snapshot build`, `snapshot sign`, `snapshot verify` and `diff` work as usual; `query`, `verify --answer` and `serve-mcp` say that the build has no query engine and print the SQL to run with DuckDB on the snapshot folder.
 
 ## Which backends the archives read
 

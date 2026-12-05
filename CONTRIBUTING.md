@@ -45,7 +45,7 @@ make spike
 
 It builds `./arkwarden-graph` with `CGO_ENABLED=1`, runs `go test ./internal/query/...`, and lists the shared libraries the binary links. On Linux that list goes through `scripts/check-ldd.sh`, which fails if a library is missing or not one it expects (libstdc++, libgcc_s and glibc). On other systems it prints `otool -L`.
 
-CI runs the same check across a matrix. In `.github/workflows/test.yml`, the `test` job runs on `ubuntu-latest`, `ubuntu-24.04-arm` and `macos-latest` with `CGO_ENABLED=1`: it builds, vets, runs `go test -race ./...` and, on Linux, runs `scripts/check-ldd.sh`. The `noduckdb` job builds and tests with `-tags noduckdb` and no C toolchain, and cross-builds every release platform. Run `make test TAGS=noduckdb` to try that build locally. Windows is built by the release workflow, not by this matrix.
+CI runs the same check across a matrix. In `.github/workflows/test.yml`, the `test` job runs on `ubuntu-latest`, `ubuntu-24.04-arm` and `macos-latest` with `CGO_ENABLED=1`: it builds, vets, runs `go test -race ./...` and, on Linux, runs `scripts/check-ldd.sh`. The `noduckdb` job builds and tests with `-tags noduckdb` and no C toolchain, and cross-builds every release platform. Run `make test TAGS=noduckdb` to try that build locally. Windows is cross-built without the query engine by the release workflow (and as a build check by the `noduckdb` job), not tested by this matrix.
 
 ## Adding a node kind or an edge kind
 

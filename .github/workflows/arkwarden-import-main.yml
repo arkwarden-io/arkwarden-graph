@@ -1,11 +1,11 @@
 # Copyright 2026 Gabriel Ignat
 # SPDX-License-Identifier: AGPL-3.0-only
 
-name: Arkwarden Import main
+name: ArkWarden Import main
 
-# Arkwarden Graph builds on Arkwarden Import's public packages (pkg/tfstate,
+# ArkWarden Graph builds on ArkWarden Import's public packages (pkg/tfstate,
 # pkg/typemap, pkg/secretscan), pinned in go.mod to a commit. This weekly run
-# moves that pin to Arkwarden Import's current main in the workspace (nothing is
+# moves that pin to ArkWarden Import's current main in the workspace (nothing is
 # committed), then builds, vets and tests both builds of the command, so a
 # change over there that breaks the state reader or the secret filters shows
 # here before the pin is bumped. The run's summary names the commit it tested;
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   against-main:
-    name: build and test against Arkwarden Import main
+    name: build and test against ArkWarden Import main
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -38,14 +38,14 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - name: Move Arkwarden Import to main
+      - name: Move ArkWarden Import to main
         run: |
           pinned=$(go list -m -f '{{.Version}}' github.com/arkwarden-io/arkwarden-import)
           go get github.com/arkwarden-io/arkwarden-import@main
           current=$(go list -m -f '{{.Version}}' github.com/arkwarden-io/arkwarden-import)
           go mod tidy
           {
-            echo "### Arkwarden Import main"
+            echo "### ArkWarden Import main"
             echo
             echo "- pinned in go.mod: \`$pinned\`"
             echo "- tested: \`$current\`"
@@ -68,5 +68,5 @@ jobs:
         run: |
           {
             echo
-            echo "**Failed.** Something in Arkwarden Import's current main breaks this build or its tests. Read the failing step above, then fix it here or in Arkwarden Import before the pin is moved."
+            echo "**Failed.** Something in ArkWarden Import's current main breaks this build or its tests. Read the failing step above, then fix it here or in ArkWarden Import before the pin is moved."
           } >> "$GITHUB_STEP_SUMMARY"

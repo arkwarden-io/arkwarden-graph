@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package export writes a snapshot as a document another tool reads. Today
-// that is Arkwarden Import's graph/v1, which Arkwarden Diagram's renderer draws. The
+// that is ArkWarden Import's graph/v1, which ArkWarden Diagram's renderer draws. The
 // export is lossy by design and never writes more than the snapshot says it
 // may: hashed addresses stay hashed, dropped ones stay dropped.
 package export

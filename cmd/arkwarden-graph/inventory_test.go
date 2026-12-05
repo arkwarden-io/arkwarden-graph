@@ -69,7 +69,7 @@ func TestBuildFromStateAndInventory(t *testing.T) {
 	if counts[snapshot.Managed] != 17 || counts[snapshot.Missing] != 1 || counts[snapshot.Unmanaged] != 9 || counts[snapshot.OtherIaC] != 1 {
 		t.Errorf("statuses: %v", counts)
 	}
-	if !strings.Contains(l.Manifest.Limits, "Read from Terraform state and Arkwarden Import inventories") ||
+	if !strings.Contains(l.Manifest.Limits, "Read from Terraform state and ArkWarden Import inventories") ||
 		strings.Contains(l.Manifest.Limits, "no live inventory was read") {
 		t.Errorf("limits: %s", l.Manifest.Limits)
 	}
@@ -99,7 +99,7 @@ func TestBuildFromInventoryAlone(t *testing.T) {
 	if l.Manifest.SourcesSummary.ByKind["state"] != 0 || l.Manifest.SourcesSummary.ByKind["inventory"] != 3 {
 		t.Errorf("sources: %+v", l.Manifest.SourcesSummary)
 	}
-	if !strings.HasPrefix(l.Manifest.Limits, "Read from Arkwarden Import inventories only") {
+	if !strings.HasPrefix(l.Manifest.Limits, "Read from ArkWarden Import inventories only") {
 		t.Errorf("limits: %s", l.Manifest.Limits)
 	}
 }

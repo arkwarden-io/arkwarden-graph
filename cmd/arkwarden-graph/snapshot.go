@@ -267,7 +267,7 @@ func (f *listFlag) String() string     { return strings.Join(*f, ", ") }
 func (f *listFlag) Set(v string) error { *f = append(*f, v); return nil }
 
 // runBuild is `snapshot build`: from the Terraform state in one or more
-// backends (--state) and the inventories Arkwarden Import exported (--inventory),
+// backends (--state) and the inventories ArkWarden Import exported (--inventory),
 // or, as a test and development path, from a JSON file of rows (--from-json).
 func runBuild(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("snapshot build", stderr)

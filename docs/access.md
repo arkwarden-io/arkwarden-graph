@@ -52,7 +52,7 @@ The resource must be an ARN of an AWS resource the snapshot holds, concrete (no 
 
 ## What it does not say
 
-An edge says iam-lens judged the principal allowed on the IAM data it was given, when it ran: that data is not in the snapshot and may be older than the rest of it. Arkwarden Graph does not check the judgement, and the file is as trustworthy as the person who made it. A snapshot has no way to tell that a file was not edited.
+An edge says iam-lens judged the principal allowed on the IAM data it was given, when it ran: that data is not in the snapshot and may be older than the rest of it. ArkWarden Graph does not check the judgement, and the file is as trustworthy as the person who made it. A snapshot has no way to tell that a file was not edited.
 
 ## Caps
 

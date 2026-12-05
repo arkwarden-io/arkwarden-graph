@@ -13,7 +13,7 @@ Thank you for helping. The project is at its very start, so this page is short: 
 
 ## Contributor License Agreement
 
-Contributions are accepted under the [Contributor License Agreement](CLA.md). Arkwarden Graph is AGPL-3.0-only with a commercial licence offered alongside it, and that only works if every contribution can be relicensed, which is the right the CLA grants.
+Contributions are accepted under the [Contributor License Agreement](CLA.md). ArkWarden Graph is AGPL-3.0-only with a commercial licence offered alongside it, and that only works if every contribution can be relicensed, which is the right the CLA grants.
 
 The `cla` workflow asks on your first pull request: comment
 

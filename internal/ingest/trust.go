@@ -111,7 +111,7 @@ func (b *builder) addTrust(states []*docState) {
 }
 
 // maxTrustPrincipals is the most distinct principals one role's trust policy
-// may name for its edges to be made; Arkwarden Import caps the same.
+// may name for its edges to be made; ArkWarden Import caps the same.
 const maxTrustPrincipals = 500
 
 // distinctPrincipals counts the distinct principals the statements name, and

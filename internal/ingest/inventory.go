@@ -19,8 +19,8 @@ import (
 	"time"
 )
 
-// The documents Arkwarden Import's export writes that this package reads. The
-// format is Arkwarden Import's, published as JSON Schema under its schemas/ folder;
+// The documents ArkWarden Import's export writes that this package reads. The
+// format is ArkWarden Import's, published as JSON Schema under its schemas/ folder;
 // nothing here imports its internal packages, and what is read is a projection
 // of the document: the decoder skips every member this package does not name,
 // so nothing it does not name can reach a snapshot.
@@ -173,7 +173,7 @@ func ParseInventory(raw []byte) (Inventory, error) {
 	case SchemaOCSFInventory:
 		inv, err = parseOCSF(raw)
 	case "":
-		return Inventory{}, errors.New("not an Arkwarden Import document: it has no schema member")
+		return Inventory{}, errors.New("not an ArkWarden Import document: it has no schema member")
 	default:
 		return Inventory{}, fmt.Errorf("schema %q is not %s or %s", Scrub(head.Schema), SchemaInventory, SchemaOCSFInventory)
 	}
@@ -349,7 +349,7 @@ func countFields(c Counts) []string {
 	return f
 }
 
-// knownAccount is the account of a resource, "" where Arkwarden Import could not
+// knownAccount is the account of a resource, "" where ArkWarden Import could not
 // tell it (it writes "unknown").
 func knownAccount(a string) string {
 	if a == "unknown" {

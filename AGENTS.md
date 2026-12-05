@@ -1,4 +1,4 @@
-# Arkwarden Graph
+# ArkWarden Graph
 
 Go CLI that turns Terraform state and a live cloud inventory into a read-only, cited snapshot, and answers questions about it in SQL, for people and coding agents. Core is AGPL-3.0-only; the `schemas/` directory is Apache-2.0. Keep the per-file SPDX headers. Early days: most of what the README describes isn't written yet.
 
@@ -30,4 +30,4 @@ These hold for every change. A change that breaks one doesn't merge.
 - Every Go file starts with the two-line copyright and SPDX licence header shown in CONTRIBUTING.md; `reuse lint` checks it.
 - Pin every GitHub Action by full SHA with a version comment; workflows default to `permissions: contents: read`.
 - Keep command output short.
-- State stores are optional: `internal/ingest` reads state through Arkwarden Import's `pkg/tfstate`, and each cloud store is behind a build tag (`s3`, `gcs`, `azblob`, `hcp`) in a file of its own. The default build links no cloud SDK (CI checks `go list -deps`); release builds use all four tags.
+- State stores are optional: `internal/ingest` reads state through ArkWarden Import's `pkg/tfstate`, and each cloud store is behind a build tag (`s3`, `gcs`, `azblob`, `hcp`) in a file of its own. The default build links no cloud SDK (CI checks `go list -deps`); release builds use all four tags.

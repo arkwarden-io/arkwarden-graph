@@ -1,11 +1,11 @@
 ---
 name: arkwarden-graph
-description: Answer questions about a cloud estate and its Terraform (what exists, what Terraform manages, what depends on what, what breaks if a resource changes) from a read-only, cited snapshot, through the Arkwarden Graph MCP tools.
+description: Answer questions about a cloud estate and its Terraform (what exists, what Terraform manages, what depends on what, what breaks if a resource changes) from a read-only, cited snapshot, through the ArkWarden Graph MCP tools.
 ---
 
-# Using Arkwarden Graph
+# Using ArkWarden Graph
 
-The Arkwarden Graph MCP server reads one snapshot of an estate: Terraform state joined to a live inventory. It cannot change the cloud, the state or any file. Use it before you change Terraform, to see what a resource is connected to.
+The ArkWarden Graph MCP server reads one snapshot of an estate: Terraform state joined to a live inventory. It cannot change the cloud, the state or any file. Use it before you change Terraform, to see what a resource is connected to.
 
 ## Tools
 

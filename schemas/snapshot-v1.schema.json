@@ -81,7 +81,7 @@
       }
     },
     "redaction": {
-      "description": "What was hidden before the snapshot was written. Same block shape as Arkwarden Import's exports.",
+      "description": "What was hidden before the snapshot was written. Same block shape as ArkWarden Import's exports.",
       "type": "object",
       "additionalProperties": false,
       "required": ["hash_algorithm", "ids_hashed", "addresses_dropped", "tag_keys_dropped", "all_tags_dropped"],

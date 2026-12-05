@@ -1,12 +1,12 @@
 # Export
 
-`arkwarden-graph export graph` writes a snapshot as an [Arkwarden Import `graph/v1`](https://github.com/arkwarden-io/arkwarden-import/blob/main/schemas/graph-v1.schema.json) document, so that Arkwarden Diagram's renderer can draw it. The export is lossy by design: graph/v1 is a picture of resources, module calls and the references between them, and a snapshot holds more than that.
+`arkwarden-graph export graph` writes a snapshot as an [ArkWarden Import `graph/v1`](https://github.com/arkwarden-io/arkwarden-import/blob/main/schemas/graph-v1.schema.json) document, so that ArkWarden Diagram's renderer can draw it. The export is lossy by design: graph/v1 is a picture of resources, module calls and the references between them, and a snapshot holds more than that.
 
 ```sh
 arkwarden-graph export graph <snapshot-dir>                 # the document on standard output
 arkwarden-graph export graph <snapshot-dir> -o graph.json   # or in a file
 arkwarden-graph export graph <snapshot-dir> --cloud aws     # needed if the snapshot has resources in more than one cloud
-arkwarden-diagram graph graph.json -o estate.svg                   # Arkwarden Diagram draws it
+arkwarden-diagram graph graph.json -o estate.svg                   # ArkWarden Diagram draws it
 ```
 
 The command verifies the snapshot first, as `snapshot verify` does, so a document never comes from a snapshot whose files do not match its manifest. It reads local files only. It prints the document and nothing else on standard output (with `-o`, one line naming the file, its nodes and its edges), and says on standard error what was left out.
@@ -48,15 +48,15 @@ A document never says more than the snapshot's manifest allows.
 - **Ids hashed.** The snapshot's ids are already hashed (`hmac-sha256`), and so are its addresses and roots. They come across as they are, `redaction.ids_hashed` is true and `redaction.addresses` is `hashed`. The export never hashes anything itself and has no key. If a snapshot says its ids are hashed and a resource's id, address or root is not a hash, the export refuses and writes nothing, so that a document is never labelled hashed when a name is in it.
 - **Addresses dropped.** A snapshot built with `--drop-addresses` has none to write (`redaction.addresses_dropped`). `address`, `module_address` and `root` are left out of every node, even if the snapshot's rows still have them, and `redaction.addresses` is `dropped`. Dropping wins over hashing.
 
-The environment, the account and the region are not hashed in either export, as in Arkwarden Import's.
+The environment, the account and the region are not hashed in either export, as in ArkWarden Import's.
 
 ## Checking a document
 
-The tests validate every export against Arkwarden Import's graph/v1 JSON Schema, vendored unchanged in `internal/export/testdata/` (the `NOTICE` there names the commit it was copied at; refresh it when graph/v1 changes). They also check what a schema cannot say and Arkwarden Diagram's reader does: every edge and parent is the index of a node, and a parent is a module call. A golden export of the estate fixture (`internal/export/testdata/estate.graph.json`) pins the bytes; rewrite it with `go test ./internal/export -update` and review the diff.
+The tests validate every export against ArkWarden Import's graph/v1 JSON Schema, vendored unchanged in `internal/export/testdata/` (the `NOTICE` there names the commit it was copied at; refresh it when graph/v1 changes). They also check what a schema cannot say and ArkWarden Diagram's reader does: every edge and parent is the index of a node, and a parent is a module call. A golden export of the estate fixture (`internal/export/testdata/estate.graph.json`) pins the bytes; rewrite it with `go test ./internal/export -update` and review the diff.
 
 The same snapshot always gives the same bytes: the document holds no time or random value that does not come from the snapshot, and the order of the rows in the snapshot does not matter.
 
-Arkwarden Diagram's reader and renderer are TypeScript and are not part of this repository's tests. To check by hand that Arkwarden Diagram accepts a document, from a checkout of Arkwarden Diagram with its dependencies installed and Node 24:
+ArkWarden Diagram's reader and renderer are TypeScript and are not part of this repository's tests. To check by hand that ArkWarden Diagram accepts a document, from a checkout of ArkWarden Diagram with its dependencies installed and Node 24:
 
 ```sh
 arkwarden-diagram graph graph.json -o estate.svg        # also: -f mermaid, -f json

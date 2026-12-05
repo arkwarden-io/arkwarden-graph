@@ -250,7 +250,7 @@ func TestInventoryTagsPassTheSecretDetectors(t *testing.T) {
 
 func TestInventoryAlone(t *testing.T) {
 	res := buildBoth(t, nil, inventoryReads(t))
-	if !strings.HasPrefix(res.Limits, "Read from Arkwarden Import inventories only: no Terraform state was read") {
+	if !strings.HasPrefix(res.Limits, "Read from ArkWarden Import inventories only: no Terraform state was read") {
 		t.Errorf("limits: %s", res.Limits)
 	}
 	for _, n := range res.Tables.Nodes {

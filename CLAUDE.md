@@ -1,4 +1,4 @@
-# Arkwarden Graph
+# ArkWarden Graph
 
 Go CLI that turns Terraform state and a live cloud inventory into a read-only, cited snapshot and answers questions about it in SQL. [AGENTS.md](AGENTS.md) holds the overview, the red lines and the conventions: read it first, and don't restate it here. Core is AGPL-3.0-only; `schemas/` is Apache-2.0. Keep the per-file SPDX headers.
 

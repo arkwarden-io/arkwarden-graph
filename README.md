@@ -1,6 +1,8 @@
 # ArkWarden Graph
 
-A cited, read-only graph of your cloud estate and Terraform, for people and coding agents.
+An ontology of your cloud estate and Terraform, queried in cited, read-only SQL, for people and coding agents.
+
+An ontology here is a typed model: named kinds of thing (resources, module calls, state roots, accounts) and named ways they relate (depends on, contained in, defined in, can read, can write, can assume), defined by the JSON Schemas under [`schemas/`](schemas/README.md). ArkWarden Graph writes one estate in that model, so questions about it have exact answers instead of a picture to read. Drawing it is ArkWarden Diagram's job; Graph answers.
 
 ArkWarden Graph reads Terraform state (from any backend) and an inventory of what is live in your cloud, and writes a **snapshot**: a few Parquet files and a manifest that say what exists, what Terraform manages, what it doesn't, and what depends on what. You ask it questions in read-only SQL. Every answer carries the query, the snapshot it ran against and the age of its oldest data, so a person, an auditor or a coding agent can check it. Two of the questions it is built for: "what is in this account that no Terraform manages?" and "what breaks if I change this resource?"
 

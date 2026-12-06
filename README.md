@@ -30,7 +30,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts fit together.
 
 ## Install
 
-Download an archive from the [releases page](https://github.com/arkwarden-io/arkwarden-graph/releases) and [check its signature](docs/install.md#check-the-download). There is nothing else to install on macOS and Windows. The full build, with the query engine (`query`, `verify --answer` and `serve-mcp`), is released for Linux (amd64, arm64) and macOS (Intel, Apple silicon). On Linux it links `libstdc++` at run time, so it needs a glibc distribution with libstdc++ installed. Every other platform, Windows included, and images without glibc and libstdc++, get a smaller pure-Go `_noquery` archive that has no query engine. [docs/install.md](docs/install.md) says which archive to pick.
+Download an archive from the [releases page](https://github.com/arkwarden-io/arkwarden-graph/releases) and [check its signature](docs/install.md#check-the-download). There is nothing else to install on macOS and Windows. The full build, with the query engine (`query`, `verify --answer` and `serve-mcp`), is released for Linux (amd64, arm64) and macOS (Intel, Apple silicon). On Linux it links `libstdc++` at run time, so it needs glibc 2.28 or later with libstdc++ installed. Every other platform, Windows included, and images without glibc and libstdc++, get a smaller pure-Go `_noquery` archive that has no query engine. [docs/install.md](docs/install.md) says which archive to pick.
 
 ## Build
 

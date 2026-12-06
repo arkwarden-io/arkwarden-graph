@@ -260,6 +260,9 @@ func (s *session) Query(ctx context.Context, q string, c Caps) (*Result, error) 
 	if len(cols) > c.MaxCols {
 		return nil, reject("the result has %d columns, over the cap of %d", len(cols), c.MaxCols)
 	}
+	for i, c := range cols {
+		cols[i] = StripInvisible(c)
+	}
 	res := &Result{Columns: cols, Engine: s.engine, SQL: canon, Ordered: ordered, Rows: [][]any{}}
 	var size int64
 	for rows.Next() {

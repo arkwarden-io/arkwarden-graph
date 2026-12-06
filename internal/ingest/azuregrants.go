@@ -274,15 +274,20 @@ func (x *azureInfo) builtinRole(r *azureBuiltin) *azureRole {
 // management group.
 type azureIndex struct {
 	bySub   map[string][]azureTarget
+	byID    map[string][]azureTarget // the same, by subscription, in the order of the resource IDs
 	mgSubs  map[string][]string
 	denyAll bool
 	denied  map[string]bool // node ID of a resource under a deny assignment
 }
 
 // under returns what is at a scope and below it, the first limit of it in the
-// order of the nodes' IDs, and whether the scope could be placed. A management
-// group is placed only through the subscriptions a state puts under it. work
-// counts the resources looked at.
+// order of the resources' IDs, and whether the scope could be placed. A
+// management group is placed only through the subscriptions a state puts
+// under it. work counts the resources returned, against maxGrantWork: a
+// resource looked at and not returned costs nothing, as the resources at a
+// scope are found by their sorted IDs and not by walking the subscription.
+// capped is true when the limit or the budget of work stopped the walk, and
+// the list then ends at whichever was reached first.
 func (x *azureIndex) under(scope, level string, limit int, work *int) (ts []azureTarget, capped, placed bool) {
 	ls := lowerPath(scope)
 	var subs []string
@@ -297,19 +302,38 @@ func (x *azureIndex) under(scope, level string, limit int, work *int) (ts []azur
 		}
 		subs = []string{parts[1]}
 	}
+	take := func(t azureTarget) bool {
+		if len(ts) >= limit || *work >= maxGrantWork {
+			return false
+		}
+		*work++
+		ts = append(ts, t)
+		return true
+	}
 	for _, sub := range subs {
-		for _, t := range x.bySub[sub] {
-			if *work >= maxGrantWork {
+		all := x.byID[sub]
+		if level == "management_group" {
+			for _, t := range all {
+				if !take(t) {
+					return ts, true, true
+				}
+			}
+			continue
+		}
+		// The resource at the scope itself, then what is under it: the IDs
+		// that start with the scope and a slash are one run in the order.
+		lo := sort.Search(len(all), func(i int) bool { return all[i].id >= ls })
+		for ; lo < len(all) && all[lo].id == ls; lo++ {
+			if !take(all[lo]) {
 				return ts, true, true
 			}
-			*work++
-			if level != "management_group" && t.id != ls && !strings.HasPrefix(t.id, ls+"/") {
-				continue
-			}
-			if len(ts) >= limit {
+		}
+		pre := ls + "/"
+		lo = sort.Search(len(all), func(i int) bool { return all[i].id >= pre })
+		for ; lo < len(all) && strings.HasPrefix(all[lo].id, pre); lo++ {
+			if !take(all[lo]) {
 				return ts, true, true
 			}
-			ts = append(ts, t)
 		}
 	}
 	return ts, false, true
@@ -392,6 +416,12 @@ func (b *builder) addAzureGrants(states []*docState) {
 	if b.az.assignments == 0 {
 		return
 	}
+	idx.byID = make(map[string][]azureTarget, len(idx.bySub))
+	for sub, ts := range idx.bySub {
+		c := append([]azureTarget(nil), ts...)
+		sort.SliceStable(c, func(i, j int) bool { return c[i].id < c[j].id })
+		idx.byID[sub] = c
+	}
 	// A deny assignment takes away from what is at its scope and below, for
 	// some principals or none: it is not evaluated, so every edge it may
 	// touch is inferred. One whose scope the snapshot cannot place may touch
@@ -456,7 +486,8 @@ func (b *builder) azureEdges(x *azureIndex, grants []azureGrant) {
 	work := 0
 	for _, g := range grants {
 		// Past the budget of work, a grant is counted and not walked: what a
-		// snapshot of any size may allocate here is bounded by the caps.
+		// snapshot of any size may allocate here is bounded by the caps. The
+		// budget is spent on the resources a grant reaches, and on no other.
 		if work >= maxGrantWork {
 			b.az.cappedWork++
 			continue
@@ -467,7 +498,12 @@ func (b *builder) azureEdges(x *azureIndex, grants []azureGrant) {
 			continue
 		}
 		if capped {
-			b.az.cappedFanout++
+			// The limit and the budget both end the walk: say which did.
+			if len(ts) >= maxGrantFanout {
+				b.az.cappedFanout++
+			} else {
+				b.az.cappedWork++
+			}
 		}
 		if g.conditional {
 			b.az.conditional++
@@ -601,10 +637,10 @@ func (b *builder) azureGrantLimits() []string {
 		s = append(s, fmt.Sprintf("%d Azure role definitions are in the snapshot.", g.definitions))
 	}
 	if g.cappedEdges > 0 || g.cappedPrinc > 0 || g.cappedWork > 0 {
-		s = append(s, fmt.Sprintf("the caps of %d Azure edges, %d principals and %d assignment-resource pairs were reached: %d edges or assignments are left out, the later ones in the order of the assignments' node IDs.", maxGrantEdges, maxGrantPrincipals, maxGrantWork, g.cappedEdges+g.cappedPrinc+g.cappedWork))
+		s = append(s, fmt.Sprintf("the caps of %d Azure edges, %d principals and %d assignment-resource pairs were reached: %d edges or assignments are left out, the later ones in the order of the assignments' node IDs. The budget of %d pairs is spent only on the resources an assignment reaches.", maxGrantEdges, maxGrantPrincipals, maxGrantWork, g.cappedEdges+g.cappedPrinc+g.cappedWork, maxGrantWork))
 	}
 	if g.cappedFanout > 0 {
-		s = append(s, fmt.Sprintf("%d Azure role assignments reach more than %d resources: only the first %d, in the order of the nodes' IDs, have an edge.", g.cappedFanout, maxGrantFanout, maxGrantFanout))
+		s = append(s, fmt.Sprintf("%d Azure role assignments reach more than %d resources: only the first %d, in the order of the resources' IDs, have an edge.", g.cappedFanout, maxGrantFanout, maxGrantFanout))
 	}
 	return s
 }

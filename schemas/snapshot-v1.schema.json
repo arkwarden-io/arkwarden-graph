@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/snapshot-v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-schema/main/graph/snapshot-v1.schema.json",
   "title": "arkwarden-graph snapshot manifest, v1",
   "description": "manifest.json of a snapshot: what is in it, with the hash of every table. snapshot_id is the hex SHA-256 of the manifest with its snapshot_id member removed, in canonical form (member names sorted, no white space), so a change to any byte of any table changes the id.",
   "type": "object",

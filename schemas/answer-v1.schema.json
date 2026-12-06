@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://arkwarden-io.github.io/arkwarden-graph/schemas/answer-v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/arkwarden-io/arkwarden-schema/main/graph/answer-v1.schema.json",
   "title": "arkwarden-graph answer, v1",
   "description": "The citation record that comes with every answer: the query, the snapshot it ran against, the caps it ran under, the engine, the size and hash of the result, and the limits of the data. An answer is evidence, not a claim: a reader can re-run the query against the snapshot and compare result_hash.",
   "type": "object",

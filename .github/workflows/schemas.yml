@@ -42,6 +42,19 @@ jobs:
           go-version-file: go.mod
       - name: Check the schemas
         run: make schemas
+      # schemas/ is a copy of the graph/ schemas of arkwarden-schema, where a
+      # change lands first: the copy must match what main publishes there.
+      - name: Check the schemas match arkwarden-schema
+        run: |
+          status=0
+          for f in schemas/*.schema.json; do
+            url="https://raw.githubusercontent.com/arkwarden-io/arkwarden-schema/main/graph/$(basename "$f")"
+            if ! curl -fsSL --retry 3 "$url" | diff -u - "$f"; then
+              echo "::error file=$f::differs from $url"
+              status=1
+            fi
+          done
+          exit "$status"
       - name: Check no generated file is out of date
         run: |
           if [ -n "$(git status --porcelain)" ]; then

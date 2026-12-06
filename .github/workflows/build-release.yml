@@ -89,9 +89,17 @@ jobs:
           [ "$GOOS" = windows ] && ext=.exe
           out="out/bin-$GOOS-$GOARCH"
           mkdir -p "$out"
-          go build -trimpath -tags s3,gcs,azblob,hcp \
-            -ldflags "-s -w -X github.com/arkwarden-io/arkwarden-graph/internal/version.Version=v$VERSION" \
-            -o "$out/arkwarden-graph$ext" ./cmd/arkwarden-graph
+          if [ "$GOOS" = linux ]; then
+            # In the manylinux_2_28 image, so the binary runs on glibc 2.28 and
+            # later: a cgo binary linked on this runner (Ubuntu 24.04) asks for
+            # glibc 2.38 and does not start on Ubuntu 22.04, Debian 12, RHEL 9
+            # or Amazon Linux 2023.
+            scripts/build-linux-glibc.sh "$GOARCH" "$out/arkwarden-graph" "v$VERSION"
+          else
+            go build -trimpath -tags s3,gcs,azblob,hcp \
+              -ldflags "-s -w -X github.com/arkwarden-io/arkwarden-graph/internal/version.Version=v$VERSION" \
+              -o "$out/arkwarden-graph$ext" ./cmd/arkwarden-graph
+          fi
           ls -l "$out"
       - name: Run the binary
         run: |
@@ -106,6 +114,16 @@ jobs:
       - name: Check the libraries the binary links
         if: runner.os == 'Linux'
         run: scripts/check-ldd.sh "out/bin-$GOOS-$GOARCH/arkwarden-graph"
+      - name: Check the binary needs no newer glibc than 2.28
+        if: runner.os == 'Linux'
+        run: scripts/check-glibc.sh "out/bin-$GOOS-$GOARCH/arkwarden-graph"
+      - name: Run the binary on glibc 2.28
+        if: runner.os == 'Linux'
+        run: |
+          # The oldest system the release supports, with the same digest as the build image.
+          image=$(scripts/build-linux-glibc.sh image "$GOARCH")
+          docker run --rm -v "$PWD:/src:ro" -w /src "$image" \
+            scripts/smoke-release.sh "out/bin-$GOOS-$GOARCH/arkwarden-graph" query "v$VERSION"
       - name: Upload the binary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

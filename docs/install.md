@@ -25,7 +25,9 @@ The release archives read Terraform state from local files and from S3, Cloud St
 
 ## What the full Linux build needs
 
-The full Linux binaries link the C++ runtime dynamically: `libstdc++.so.6` and `libgcc_s.so.1`, next to glibc (`libm`, `libc`). They run on a glibc distribution that has libstdc++ installed, and they do not run on `scratch`, distroless-static or Alpine (musl). On Debian or Ubuntu, `libstdc++6` is almost always there already; if `ldd arkwarden-graph` says `not found`, install it:
+The full Linux binaries need **glibc 2.28 or later** and the C++ runtime of GCC 8 or later (`libstdc++.so.6` with `GLIBCXX_3.4.25`). That is RHEL, Rocky and AlmaLinux 8 and 9, Amazon Linux 2023, Debian 10 and later, and Ubuntu 20.04 and later. The release builds them inside the `manylinux_2_28` image and fails if a binary asks for anything newer (`scripts/check-glibc.sh`), because a binary linked on a current distribution asks for that distribution's glibc and does not start on an older one. Amazon Linux 2 (glibc 2.26) is too old: use its `_noquery` archive.
+
+They link the C++ runtime dynamically: `libstdc++.so.6` and `libgcc_s.so.1`, next to glibc (`libm`, `libc`): they need a distribution that has libstdc++ installed, and do not run on `scratch`, distroless-static or Alpine (musl). On Debian or Ubuntu, `libstdc++6` is almost always there already; if `ldd arkwarden-graph` says `not found`, install it:
 
 ```sh
 apt-get install libstdc++6          # Debian, Ubuntu

@@ -13,6 +13,8 @@ on:
       - .github/workflows/build-release.yml
       - .github/workflows/release.yml
       - .github/workflows/release-check.yml
+      - scripts/build-linux-glibc.sh
+      - scripts/check-glibc.sh
       - scripts/check-ldd.sh
       - scripts/package-release.sh
       - scripts/smoke-release.sh

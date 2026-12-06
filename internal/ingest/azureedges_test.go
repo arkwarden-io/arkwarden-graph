@@ -642,3 +642,75 @@ func FuzzAzureDenyScope(f *testing.F) {
 		x.under(scope, level, 10, &work)
 	})
 }
+
+// azureLargeIndex is a subscription of n resources in a resource group no
+// grant below looks at, and the few in the group that one does.
+func azureLargeIndex(n int, matching int) *azureIndex {
+	const sub = "00000000-0000-0000-0000-000000000001"
+	var ts []azureTarget
+	for i := 0; i < n; i++ {
+		ts = append(ts, azureTarget{node: "other" + itoa(i), id: "/subscriptions/" + sub + "/resourcegroups/other/providers/microsoft.storage/storageaccounts/s" + itoa(i), typ: "microsoft.storage/storageaccounts"})
+	}
+	for i := 0; i < matching; i++ {
+		ts = append(ts, azureTarget{node: "mine" + itoa(i), id: "/subscriptions/" + sub + "/resourcegroups/mine/providers/microsoft.storage/storageaccounts/m" + itoa(i), typ: "microsoft.storage/storageaccounts"})
+	}
+	sort.Slice(ts, func(i, j int) bool { return ts[i].id < ts[j].id })
+	return &azureIndex{bySub: map[string][]azureTarget{sub: ts}, byID: map[string][]azureTarget{sub: ts}, mgSubs: map[string][]string{}}
+}
+
+// Resources a grant does not reach do not spend the budget of work: a scope
+// of a few resources in a subscription of more than the budget is still read
+// in full, however many grants are made at it.
+func TestAzureUnderSpendsTheBudgetOnlyOnMatches(t *testing.T) {
+	x := azureLargeIndex(maxGrantWork+50000, 3)
+	scope := "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/mine"
+	work := 0
+	for i := 0; i < 500; i++ {
+		ts, capped, placed := x.under(scope, "resource_group", maxGrantFanout, &work)
+		if !placed || capped || len(ts) != 3 {
+			t.Fatalf("grant %d: %d targets, capped %v, placed %v", i, len(ts), capped, placed)
+		}
+	}
+	if work != 1500 {
+		t.Errorf("work is %d, want 1500: 500 grants of 3 resources", work)
+	}
+}
+
+// When the matches themselves use up the budget, the walk stops, says it was
+// capped and the grant is counted under the budget and not the fan-out.
+func TestAzureUnderStopsAtTheBudgetOfMatches(t *testing.T) {
+	x := azureLargeIndex(10, maxGrantWork/2+10)
+	scope := "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/mine"
+	work := 0
+	for i := 0; i < 2; i++ {
+		ts, capped, _ := x.under(scope, "resource_group", maxGrantWork, &work)
+		if i == 0 && (capped || len(ts) != maxGrantWork/2+10) {
+			t.Fatalf("first: %d targets, capped %v", len(ts), capped)
+		}
+		if i == 1 && (!capped || len(ts) != maxGrantWork-(maxGrantWork/2+10)) {
+			t.Fatalf("second: %d targets, capped %v", len(ts), capped)
+		}
+	}
+	if work != maxGrantWork {
+		t.Errorf("work is %d, want %d", work, maxGrantWork)
+	}
+}
+
+// The edges of a grant over a few resources are made, and the manifest says
+// nothing was left out, when most of the subscription is somewhere else.
+func TestAzureGrantsOverASmallScopeInALargeSubscription(t *testing.T) {
+	var res []Resource
+	for i := 0; i < 30000; i++ {
+		res = append(res, Resource{Type: "azurerm_storage_account", ID: azGroup + "/providers/Microsoft.Storage/storageAccounts/big" + itoa(i)})
+	}
+	other := azSub + "/resourceGroups/other"
+	res = append(res, Resource{Type: "azurerm_storage_account", ID: other + "/providers/Microsoft.Storage/storageAccounts/mine"})
+	out := azureBuild(t, azureInventory(res...), azureAssignment("1", other, azAlice, "User", "Reader", false))
+	got := strings.Join(azureEdges(out.Tables), "\n")
+	if !strings.Contains(got, strings.ToLower(azAlice+" -> "+other+"/providers/Microsoft.Storage/storageAccounts/mine")) {
+		t.Errorf("edges:\n%s", got)
+	}
+	if strings.Contains(out.Limits, "caps of") {
+		t.Errorf("limits say a cap was reached:\n%s", out.Limits)
+	}
+}

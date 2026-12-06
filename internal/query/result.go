@@ -18,11 +18,14 @@ import (
 // Normalise turns a value a database driver returned into a JSON-shaped one:
 // nil, bool, int64, float64, string, []any or map[string]any. The same data
 // always gives the same value, which is what makes the hash of a result mean
-// something.
+// something. Text has its invisible characters taken out (see StripInvisible),
+// so what a reader sees is what the hash covers.
 func Normalise(v any) any {
 	switch t := v.(type) {
-	case nil, bool, string:
+	case nil, bool:
 		return t
+	case string:
+		return StripInvisible(t)
 	case int:
 		return int64(t)
 	case int8:
@@ -65,7 +68,7 @@ func Normalise(v any) any {
 	case map[string]any:
 		out := make(map[string]any, len(t))
 		for k, e := range t {
-			out[k] = Normalise(e)
+			out[StripInvisible(k)] = Normalise(e)
 		}
 		return out
 	case map[any]any: // a MAP column
@@ -75,9 +78,9 @@ func Normalise(v any) any {
 		}
 		return out
 	case fmt.Stringer: // decimals, UUIDs, intervals
-		return t.String()
+		return StripInvisible(t.String())
 	}
-	return fmt.Sprint(v)
+	return StripInvisible(fmt.Sprint(v))
 }
 
 func unsigned(u uint64) any {

@@ -1,6 +1,6 @@
 # ArkWarden Graph
 
-Go CLI that turns Terraform state and a live cloud inventory into a read-only, cited snapshot, and answers questions about it in SQL, for people and coding agents. Core is AGPL-3.0-only; the `schemas/` directory is Apache-2.0. Keep the per-file SPDX headers. Early days: most of what the README describes isn't written yet.
+Go CLI that turns Terraform state and a live cloud inventory into a read-only, cited snapshot, and answers questions about it in SQL, for people and coding agents. Core is AGPL-3.0-only; the `schemas/` directory is Apache-2.0. Keep the per-file SPDX headers. The snapshot, query, MCP server and export described in the README are written; see its Status for what is still early.
 
 ## Commands
 

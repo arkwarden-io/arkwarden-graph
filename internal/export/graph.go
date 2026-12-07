@@ -60,9 +60,10 @@ type Options struct {
 // call. Parent is the index of the module call a resource is in.
 type Node struct {
 	Kind          string `json:"kind"`
+	Principal     string `json:"principal,omitempty"`
 	Type          string `json:"type,omitempty"`
 	ID            string `json:"id,omitempty"`
-	Account       string `json:"account"`
+	Account       string `json:"account,omitempty"`
 	Region        string `json:"region,omitempty"`
 	Environment   string `json:"environment,omitempty"`
 	Address       string `json:"address,omitempty"`
@@ -73,10 +74,15 @@ type Node struct {
 	Parent        *int   `json:"parent,omitempty"`
 }
 
-// Edge says the node From refers to the node To.
+// Edge says the node From refers to the node To, or, with a Kind, that the
+// principal From can assume, read or write To. Kind, Basis and Confidence are
+// only an access edge's: a reference has none.
 type Edge struct {
-	From int `json:"from"`
-	To   int `json:"to"`
+	From       int    `json:"from"`
+	To         int    `json:"to"`
+	Kind       string `json:"kind,omitempty"`
+	Basis      string `json:"basis,omitempty"`
+	Confidence string `json:"confidence,omitempty"`
 }
 
 // Redaction says what was done to the ids and to the addresses.
@@ -104,9 +110,11 @@ type Dropped struct {
 	// account, external), or by why a resource or module call was (other_cloud,
 	// no_cloud, no_type_or_id).
 	Nodes map[string]int `json:"nodes"`
-	// Edges counts snapshot edges that are not a reference between two nodes
-	// of the document, by their kind. A containment edge that became a node's
-	// parent is not counted.
+	// Edges counts snapshot edges that are not a reference or a kept access
+	// edge between two nodes of the document, by their kind, and the access
+	// edges whose basis or confidence graph/v1 does not name, as unknown_basis
+	// and unknown_confidence. A containment edge that became a node's parent
+	// is not counted.
 	Edges map[string]int `json:"edges"`
 }
 
@@ -152,9 +160,13 @@ type Result struct {
 //
 // A resource becomes a resource node, a module call a module node, and a
 // depends_on edge between two of them a reference. A resource's parent is the
-// module call a contained_in edge puts it in. Everything else is left out and
-// counted: state roots, accounts, placeholders, tags, names, ARNs, the other
-// edge kinds and the other clouds.
+// module call a contained_in edge puts it in. A can_assume, can_read or
+// can_write edge is kept, with its basis and confidence, when both its ends are
+// in the document; an end that is not a resource is a principal node, made
+// only for an edge that is kept (see accessEdges). Everything else is left out
+// and counted: state roots, accounts and placeholders no kept edge uses, tags,
+// names, ARNs, the other edge kinds, an access edge with a basis graph/v1 does
+// not name, and the other clouds.
 func ToGraph(l *snapshot.Loaded, opts Options) (*Result, error) {
 	if l == nil {
 		return nil, errors.New("no snapshot")
@@ -170,6 +182,9 @@ func ToGraph(l *snapshot.Loaded, opts Options) (*Result, error) {
 		return nil, err
 	}
 	b.others()
+	if err := b.accessEdges(); err != nil {
+		return nil, err
+	}
 	b.order()
 	b.edges()
 	return &Result{Graph: b.graph, Dropped: b.dropped}, nil
@@ -208,6 +223,7 @@ type builder struct {
 	members   map[string][]string // module call node_id to the resources contained in it
 	exported  map[string]bool     // resource node_ids in the document
 	rootCount map[string]int      // exported resources by root
+	access    []accessState       // what accessEdges settled for each snapshot edge
 }
 
 func newBuilder(l *snapshot.Loaded, opts Options) (*builder, error) {
@@ -515,11 +531,12 @@ func (b *builder) order() {
 	slices.SortFunc(b.items, func(x, y item) int {
 		a, c := x.node, y.node
 		return cmpAll(
-			strings.Compare(a.Kind, c.Kind), // module before resource
+			kindRank(a.Kind)-kindRank(c.Kind), // module, resource, principal
 			strings.Compare(a.Account, c.Account),
 			strings.Compare(a.Root, c.Root),
 			strings.Compare(first(a.ModuleAddress, a.Address), first(c.ModuleAddress, c.Address)),
 			strings.Compare(a.Type, c.Type),
+			strings.Compare(a.Principal, c.Principal),
 			strings.Compare(a.ID, c.ID),
 			strings.Compare(x.id, y.id),
 		)
@@ -530,6 +547,18 @@ func (b *builder) order() {
 		b.index[it.id] = i
 		b.graph.Nodes[i] = it.node
 	}
+}
+
+// kindRank is the place of a node kind in the document: module calls, then
+// resources, then principals.
+func kindRank(kind string) int {
+	switch kind {
+	case nodeModule:
+		return 0
+	case nodeResource:
+		return 1
+	}
+	return 2
 }
 
 func cmpAll(cs ...int) int {
@@ -543,13 +572,20 @@ func cmpAll(cs ...int) int {
 
 // edges maps the snapshot's edges. A depends_on edge between two nodes of the
 // document is a reference, and a contained_in edge from a resource to a module
-// call in the document is the resource's parent. The rest cannot be said.
+// call in the document is the resource's parent. A can_assume, can_read or
+// can_write edge that accessEdges kept is an access edge, with its basis and
+// confidence. The rest cannot be said.
 func (b *builder) edges() {
 	seen := map[Edge]bool{}
-	for _, e := range b.l.Tables.Edges {
+	for i, e := range b.l.Tables.Edges {
 		from, fromOK := b.index[e.FromID]
 		to, toOK := b.index[e.ToID]
 		switch {
+		case b.access[i] == accessDropped:
+			continue
+		case b.access[i] == accessKept && fromOK && toOK:
+			seen[Edge{From: from, To: to, Kind: e.Kind, Basis: e.Basis, Confidence: e.Confidence}] = true
+			continue
 		case !fromOK || !toOK:
 		case e.Kind == snapshot.EdgeDependsOn:
 			if from != to {
@@ -573,6 +609,6 @@ func (b *builder) edges() {
 		b.graph.Edges = append(b.graph.Edges, e)
 	}
 	slices.SortFunc(b.graph.Edges, func(x, y Edge) int {
-		return cmpAll(x.From-y.From, x.To-y.To)
+		return cmpAll(x.From-y.From, x.To-y.To, strings.Compare(x.Kind, y.Kind), strings.Compare(x.Basis, y.Basis))
 	})
 }

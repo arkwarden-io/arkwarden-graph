@@ -19,7 +19,9 @@ The command verifies the snapshot first, as `snapshot verify` does, so a documen
 | A `module_call` node | A `module` node with the module call's `module_address` (`module.network`), `root` and `environment`. A module call has no account or region of its own in a snapshot, so it takes the account that most of its resources have, and the region and environment if they all agree. Its `source` is `other`: a snapshot does not keep where a module comes from. |
 | A `contained_in` edge from a resource to a module call | The resource's `parent`: the index of the module call. |
 | A `depends_on` edge between two exported nodes | An edge: the `from` node refers to the `to` node. |
-| `state_root`, `account` and `external` nodes | Nothing. The account and the state root live on as the `account` and `root` of the nodes they hold. |
+| A `can_assume`, `can_read` or `can_write` edge between two exported nodes | An access edge, with its `kind`, its `basis` (the snapshot's code, kept only if graph/v1 names it) and its `confidence`. |
+| An `external` or `account` node at an end of a kept access edge | A `principal` node: a `principal` category and an `id`, nothing else (see below). |
+| Any other `state_root`, `account` and `external` node | Nothing. The account and the state root live on as the `account` and `root` of the nodes they hold. |
 | The cloud (`aws`, `azure`, `gcp`) | The document's `cloud` (`aws`, `azure`, `google`). A document has one cloud: with resources in several, give `--cloud`. |
 | The snapshot id | The `run_id`, a UUID made from the snapshot id and the cloud. |
 | The snapshot's `created_at` | `generated_at`, in UTC. |
@@ -33,12 +35,26 @@ graph/v1 cannot say these, so the export leaves them out:
 
 - Tags, names, ARNs and resource paths. A graph/v1 document holds no names and no attribute values, which is why a picture of it can be shared.
 - Managed status (managed, other IaC, unmanaged, unknown, missing), confidence, sources and the manifest's coverage, limits and parent. An unmanaged resource is drawn like a managed one.
-- State roots, accounts and the placeholders for state that was referenced but not read.
-- Every edge kind but `depends_on`: containment of a module call in another module or in a state root, `defined_in`, `reads_state_of`, `can_assume`, `can_read`, `can_write` and any kind a later version adds. Only a resource's containment in a module call survives, as its parent, so a nested module call is not drawn inside its parent.
+- State roots, and the accounts and placeholders that no access edge uses.
+- Every edge kind but `depends_on` and the three access kinds: containment of a module call in another module or in a state root, `defined_in`, `reads_state_of` and any kind a later version adds. Only a resource's containment in a module call survives, as its parent, so a nested module call is not drawn inside its parent.
 - Resources of the other clouds, resources with no cloud, and resources with no type or no id.
 - Where a module comes from, and its version.
 
 `export graph` prints how many nodes and edges it left out, by kind, on standard error.
+
+## Principals and access edges
+
+A principal node is an account, role, user, group, service account, domain, public or other principal that an access edge reaches from or to, and the export adds one only for a kept edge. An access edge is kept when both of its ends are in the document and its `basis` is one of graph/v1's codes; otherwise it is counted on standard error, as `unknown_basis` (or `unknown_confidence`) for a code the schema does not name, and under its kind for an end that is not in the document.
+
+The `principal` category comes from what the snapshot says of the node, not from its id (which a hashed snapshot has hashed):
+
+| Cloud | Category |
+| --- | --- |
+| AWS | an `account` node is `account`; a role is `role`; an IAM user is `user`; anyone (`*`) is `public`; a service or a wildcard ARN is `other` |
+| Google | `user:` is `user`, `group:` is `group`, `serviceAccount:` is `service_account`, `domain:` is `domain`, `allUsers` and `allAuthenticatedUsers` are `public`; a workload identity is `other` |
+| Azure | a user is `user`, a group is `group`, a service principal is `service_account`, any other principal is `other` |
+
+A principal node has no name, tag, account, condition or other attribute. The `id` of a `user`, a `group` or a `domain` is personal data (an email address or a domain), so it is written only when the snapshot's ids are hashed; in a plain snapshot those nodes have no `id`. The `id` of the other categories is written as a resource's is: as the snapshot has it, and in a hashed snapshot only if it is a hash, or the export refuses. Principal nodes come after the resources, by category and id.
 
 ## Redaction
 

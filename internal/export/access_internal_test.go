@@ -58,7 +58,7 @@ func TestPersonalCategories(t *testing.T) {
 	for cat, want := range map[string]bool{
 		principalUser: true, principalGroup: true, principalDomain: true,
 		principalAccount: false, principalRole: false, principalServiceAccount: false,
-		principalPublic: false, principalOther: false,
+		principalPublic: false, principalOther: true,
 	} {
 		if personal(cat) != want {
 			t.Errorf("personal(%s) = %v", cat, !want)

@@ -152,11 +152,11 @@ func TestPersonalIDsAreOmittedUnlessHashed(t *testing.T) {
 	raw, res := exportJSON(t, l, export.Options{})
 	for _, p := range principals(res.Graph) {
 		switch p.Principal {
-		case "user":
+		case "user", "other":
 			if p.ID != "" {
-				t.Errorf("a user's id is written without hashing: %q", p.ID)
+				t.Errorf("a %s's id is written without hashing: %q", p.Principal, p.ID)
 			}
-		case "account", "role", "public", "other":
+		case "account", "role", "public":
 			if p.ID == "" {
 				t.Errorf("a %s has no id", p.Principal)
 			}

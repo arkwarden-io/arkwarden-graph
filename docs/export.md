@@ -54,7 +54,7 @@ The `principal` category comes from what the snapshot says of the node, not from
 | Google | `user:` is `user`, `group:` is `group`, `serviceAccount:` is `service_account`, `domain:` is `domain`, `allUsers` and `allAuthenticatedUsers` are `public`; a workload identity is `other` |
 | Azure | a user is `user`, a group is `group`, a service principal is `service_account`, any other principal is `other` |
 
-A principal node has no name, tag, account, condition or other attribute. The `id` of a `user`, a `group` or a `domain` is personal data (an email address or a domain), so it is written only when the snapshot's ids are hashed; in a plain snapshot those nodes have no `id`. The `id` of the other categories is written as a resource's is: as the snapshot has it, and in a hashed snapshot only if it is a hash, or the export refuses. Principal nodes come after the resources, by category and id.
+A principal node has no name, tag, account, condition or other attribute. The `id` of a `user`, a `group`, a `domain` or an `other` principal is or may be personal data (an email address, a domain, or a subject that a workload identity or a wildcard ARN such as `arn:aws:iam::1:user/alice*` names), so it is written only when the snapshot's ids are hashed; in a plain snapshot those nodes have no `id`. The `id` of the other categories is written as a resource's is: as the snapshot has it, and in a hashed snapshot only if it is a hash, or the export refuses. Principal nodes come after the resources, by category and id.
 
 ## Redaction
 

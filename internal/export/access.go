@@ -126,10 +126,17 @@ func gcpMemberCategory(member string) string {
 	return principalOther
 }
 
-// personal says whether the id of a principal of this category is personal
-// data: an email address or a domain. It is written only hashed.
+// personal says whether the id of a principal of this category may be
+// personal data: an email address, a domain, or for an other principal a
+// subject that a federated identity or a wildcard ARN can name (such as
+// principal://.../subject/alice or arn:aws:iam::1:user/alice*). It is
+// written only hashed.
 func personal(category string) bool {
-	return category == principalUser || category == principalGroup || category == principalDomain
+	switch category {
+	case principalUser, principalGroup, principalDomain, principalOther:
+		return true
+	}
+	return false
 }
 
 // accessState is what accessEdges settled for a snapshot edge.

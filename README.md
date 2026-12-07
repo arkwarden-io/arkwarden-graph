@@ -65,3 +65,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions need a signed [CLA](CLA.md
 The code is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). The JSON Schemas under [`schemas/`](schemas/) are licensed under [Apache-2.0](LICENSES/Apache-2.0.txt), so any tool can validate and generate types from them. The repository follows the [REUSE](https://reuse.software/) specification.
 
 Commercial licence: if the AGPL does not fit your use, a commercial licence is available; contact [contact@arkwarden.io](mailto:contact@arkwarden.io).
+
+## Trade marks
+
+ArkWarden™ is a trade mark of ArkWarden Ltd. Terraform is a trademark of HashiCorp, Inc. Azure is a trademark of Microsoft Corporation. Google Cloud is a trademark of Google LLC. Other names are trademarks of their owners. ArkWarden is not affiliated with, endorsed by or sponsored by any of them; their names are used only to say what the software works with.

@@ -66,7 +66,7 @@ To add an edge kind:
 
 1. `internal/snapshot/types.go`: add an `Edge...` constant to the edge kinds.
 2. `internal/ingest`: call `addEdge` with the kind, a basis code and a confidence. A basis is a constant next to the others, such as `BasisStateDependency` in `state.go` and `BasisResourcePath` in `inventory_build.go`.
-3. `internal/export/graph.go`: the export draws `depends_on` and a resource's `contained_in` a module call, and counts every other kind as left out. Change `edges` only if the new kind should be drawn, and update [docs/export.md](docs/export.md).
+3. `internal/export/graph.go` and `access.go`: the export draws `depends_on`, a resource's `contained_in` a module call, and the access kinds `can_assume`, `can_read` and `can_write` (with the principals they join), and counts every other kind as left out. A new kind is drawn only if graph/v1 names it: change `edges` (and `accessBases` for a new access basis) in step with the schema, and update [docs/export.md](docs/export.md).
 4. `schemas/edge-v1.schema.json`: update the `kind` description, which lists the kinds written. Do the same for a new `basis` code.
 5. Docs: the list of kinds in [docs/snapshot-format.md](docs/snapshot-format.md) and [docs/architecture.md](docs/architecture.md), and the page of the source that writes the edge.
 

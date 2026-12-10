@@ -4,7 +4,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"io/fs"
@@ -173,10 +172,16 @@ func TestHashedSnapshotsVerifyAndDiff(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "\"ids_hashed\": true") || strings.Contains(out, hashKey) {
 		t.Errorf("export graph: %d %s", code, errs)
 	}
-	// The same states, hashed and not, are two snapshots that share no node.
+	// The same states, hashed and not, are two snapshots that share no node: a
+	// diff of them would say that everything changed, so it is refused.
 	_, plain, _, _ := buildState(t, "--state", "net.tfstate", "--state", "app.tfstate")
-	if code, out, _ := exec(t, "diff", "--json", plain, first); code != 0 || !bytes.Contains([]byte(out), []byte("nodes_added")) {
-		t.Errorf("diff of a plain and a hashed snapshot: %d %s", code, out)
+	if code, out, errs := exec(t, "diff", "--json", plain, first); code == 0 || strings.Contains(out, "nodes_added") || !strings.Contains(errs, "ids_hashed") {
+		t.Errorf("diff of a plain and a hashed snapshot: %d %s%s", code, out, errs)
+	}
+	// Two hashed with another key share no node either, and say so.
+	_, other, _, _ := buildState(t, "--hash-ids", "--hash-key-file", writeKey(t, hashKey+"-other"), "--state", "net.tfstate", "--state", "app.tfstate")
+	if code, out, errs := exec(t, "diff", first, other); code != 0 || !strings.Contains(out, "warning: ") || !strings.Contains(out, "different keys") {
+		t.Errorf("diff of two keys: %d %s%s", code, out, errs)
 	}
 }
 

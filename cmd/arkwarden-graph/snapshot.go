@@ -162,6 +162,10 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 		return exitVerifyFailed
 	}
+	if err := snapshot.Comparable(a, b); err != nil {
+		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
+		return exitFailed
+	}
 	d := snapshot.DiffSnapshots(a, b)
 	if *asJSON {
 		writeJSON(stdout, d)
@@ -174,6 +178,9 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 func printDiff(w io.Writer, d snapshot.Diff, a, b *snapshot.Loaded) {
 	fmt.Fprintf(w, "from %s%s\n", short(d.From), labelOf(a.Manifest))
 	fmt.Fprintf(w, "to   %s%s\n", short(d.To), labelOf(b.Manifest))
+	for _, warning := range d.Warnings {
+		fmt.Fprintf(w, "warning: %s\n", warning)
+	}
 	if d.Summary.Empty() {
 		fmt.Fprintln(w, "no changes")
 		return

@@ -152,9 +152,14 @@ func TestPersonalIDsAreOmittedUnlessHashed(t *testing.T) {
 	raw, res := exportJSON(t, l, export.Options{})
 	for _, p := range principals(res.Graph) {
 		switch p.Principal {
-		case "user", "other":
+		case "user":
 			if p.ID != "" {
 				t.Errorf("a %s's id is written without hashing: %q", p.Principal, p.ID)
+			}
+		case "other":
+			// The only one is the service: its name is not personal data.
+			if p.ID != "lambda.amazonaws.com" {
+				t.Errorf("the service's id is %q, want its name", p.ID)
 			}
 		case "account", "role", "public":
 			if p.ID == "" {
@@ -283,5 +288,39 @@ func TestNoAccessEdgesMeansNoPrincipals(t *testing.T) {
 	valid(t, raw)
 	if len(principals(res.Graph)) != 0 || bytes.Contains(raw, []byte(`"basis"`)) || bytes.Contains(raw, []byte(`"principal"`)) {
 		t.Error("an export with no access edge has principals")
+	}
+}
+
+// An AWS service principal is named by what it is (lambda.amazonaws.com is no
+// person), so two services are two boxes with their names; a principal that
+// only says it is a service, with a value that is not a service name, is not
+// trusted to be one, and a wildcard ARN keeps no id.
+func TestServicePrincipalsKeepTheirName(t *testing.T) {
+	l, bucket := accessEstate(t)
+	add := func(id, inv, native string) {
+		l.Tables.Nodes = append(l.Tables.Nodes, snapshot.Node{
+			NodeID: id, Kind: snapshot.KindExternal, Cloud: "aws", InventoryType: inv, NativeID: native,
+			ManagedStatus: snapshot.Unknown, Confidence: snapshot.Inferred, SourceID: "s",
+		})
+		l.Tables.Edges = append(l.Tables.Edges, snapshot.Edge{EdgeID: "e" + id, FromID: id, ToID: bucket, Kind: snapshot.EdgeCanRead,
+			Basis: "iam_lens", Confidence: snapshot.Computed, SourceID: "s"})
+	}
+	add("n-ec2", "service_principal", "ec2.amazonaws.com")
+	add("n-lookalike", "service_principal", "alice@example.com")
+	add("n-wild", "wildcard_principal", "arn:aws:iam::222222222222:user/alice*")
+	raw, res := exportJSON(t, l, export.Options{})
+	ids := map[string]bool{}
+	for _, p := range principals(res.Graph) {
+		if p.Principal == "other" && p.ID != "" {
+			ids[p.ID] = true
+		}
+	}
+	if !ids["lambda.amazonaws.com"] || !ids["ec2.amazonaws.com"] || len(ids) != 2 {
+		t.Errorf("ids of other principals: %v", ids)
+	}
+	for _, s := range []string{"alice"} {
+		if bytes.Contains(raw, []byte(s)) {
+			t.Errorf("the export has %q", s)
+		}
 	}
 }

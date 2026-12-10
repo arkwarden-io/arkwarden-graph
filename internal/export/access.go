@@ -5,6 +5,7 @@ package export
 
 import (
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -139,6 +140,18 @@ func personal(category string) bool {
 	return false
 }
 
+// serviceName is the shape of an AWS service principal: a service name under
+// the domain of a partition of AWS.
+var serviceName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*\.(amazonaws\.com(\.cn)?|c2s\.ic\.gov|sc2s\.sgov\.gov)$`)
+
+// awsService says a node is an AWS service principal by what it says it is and
+// by its name, which the node is not trusted to have the shape of: the name of
+// a service is public and says nobody, unlike the other principals of the
+// category, which may name a person.
+func awsService(n snapshot.Node) bool {
+	return cloudName(n.Cloud) == "aws" && n.InventoryType == "service_principal" && serviceName.MatchString(strings.ToLower(n.NativeID))
+}
+
 // accessState is what accessEdges settled for a snapshot edge.
 type accessState uint8
 
@@ -228,7 +241,7 @@ func (b *builder) principalNode(n snapshot.Node, category string) (Node, error) 
 	case n.NativeID == "":
 	case b.hashed && !isHash(n.NativeID):
 		return Node{}, errors.New("the snapshot says its ids are hashed, but the id of a principal is not: nothing is written")
-	case personal(category) && !b.hashed:
+	case personal(category) && !b.hashed && !awsService(n):
 	default:
 		node.ID = n.NativeID
 	}

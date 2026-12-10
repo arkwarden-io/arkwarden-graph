@@ -1,7 +1,7 @@
 {
   "format": "arkwarden-graph/snapshot/v1",
   "format_minor": 3,
-  "snapshot_id": "6b7a09ca22d636ca6430a1ab89cafa071f902c3ec82584b4ac08ea092ca51b9c",
+  "snapshot_id": "5baa1c42eb10dd2d79dc10c272a4995f0e560e4669b451fe6b1499cff7bc8a7c",
   "parent_id": "",
   "label": "fixture",
   "created_at": "2026-11-25T12:00:00Z",
@@ -82,5 +82,5 @@
     ],
     "failed_sources": []
   },
-  "limits": "Read from Terraform state only: no live inventory was read, so nothing is marked unmanaged. Attribute values and output values are never read: the only values kept from a resource are its id, ARN and tags (labels on Google Cloud), less the tags that look like secrets. 2 states read by terraform_remote_state are not in this snapshot, so anything that depends on them stops at an external placeholder: s3://acme-other/shared.tfstate, s3://acme-tfstate/env:/staging/net.tfstate. 1 terraform_remote_state data sources use a backend whose settings name no state this reader can place, so they point to a placeholder. 1 dependencies name an address the state does not hold and are left out."
+  "limits": "Read from Terraform state only: no live inventory was read, so nothing is marked unmanaged. Attribute values and output values are never read: the only values kept from a resource are its id, ARN and tags (labels on Google Cloud), less the tags that look like secrets. The age of a Terraform state is not known: a state records when it was read here, not when it was last applied, so oldest_source dates the reading and the estate may have changed since the state was applied. 2 states read by terraform_remote_state are not in this snapshot, so anything that depends on them stops at an external placeholder: s3://acme-other/shared.tfstate, s3://acme-tfstate/env:/staging/net.tfstate. 1 terraform_remote_state data sources use a backend whose settings name no state this reader can place, so they point to a placeholder. 1 dependencies name an address the state does not hold and are left out."
 }

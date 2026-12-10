@@ -726,14 +726,21 @@ func (b *builder) readFrom() []string {
 	switch {
 	case len(b.inventories) == 0:
 		return []string{"Read from Terraform state only: no live inventory was read, so nothing is marked unmanaged.",
-			"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and tags (labels on Google Cloud), less the tags that look like secrets."}
+			"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and tags (labels on Google Cloud), less the tags that look like secrets.",
+			stateAge}
 	case !b.hadStates:
 		return []string{"Read from ArkWarden Import inventories only: no Terraform state was read, so a resource has the status its inventory gives it and none is matched to a state.",
 			"Attribute values are never read: the only values kept from a resource are its id, ARN and tags, less the tags that look like secrets."}
 	}
 	return []string{"Read from Terraform state and ArkWarden Import inventories: a resource in both is managed, and one only in an inventory has the status its inventory gives it (unmanaged, unless the inventory knows who manages it).",
-		"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and its tags, less the tags that look like secrets. A resource in both has the tags of its inventory, or those of its state where the inventory has none."}
+		"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and its tags, less the tags that look like secrets. A resource in both has the tags of its inventory, or those of its state where the inventory has none.",
+		stateAge}
 }
+
+// stateAge is what the time of a state source means. A state records no time of
+// its own and its store's is not read, so the time of the source is when the
+// state was read, and says nothing of how long ago the state was applied.
+const stateAge = "The age of a Terraform state is not known: a state records when it was read here, not when it was last applied, so oldest_source dates the reading and the estate may have changed since the state was applied."
 
 // digest is the SHA-256 of what a state's rows say: its serial, lineage and
 // version, and, for each instance, the address, module, type, name, id, ARN,

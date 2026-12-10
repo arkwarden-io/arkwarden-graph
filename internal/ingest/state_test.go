@@ -578,3 +578,12 @@ func TestSameIDWithNoAccountInTwoStatesIsTwoNodes(t *testing.T) {
 		t.Errorf("the policy was counted as held by two states: %s", res.Limits)
 	}
 }
+
+// A state's source time is when it was read. The manifest says so, so an old
+// state is not taken for a fresh one by the oldest source time.
+func TestLimitsSayTheAgeOfAStateIsNotKnown(t *testing.T) {
+	res := build(t, fixtureReads(t))
+	if !strings.Contains(res.Limits, "The age of a Terraform state is not known") {
+		t.Errorf("limits: %s", res.Limits)
+	}
+}

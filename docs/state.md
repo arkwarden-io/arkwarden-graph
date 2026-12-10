@@ -12,7 +12,7 @@ arkwarden-graph snapshot build \
   --label prod
 ```
 
-`--state` can be given as many times as you like. `--out DIR` says where the snapshot folder goes (default `./.arkwarden-graph/snapshots/`), `--label` names the snapshot, `--parent ID` names the snapshot it follows, and `--created-at` fixes the time (RFC 3339) for a repeatable build. `--from-json` stays, as a path for tests; it cannot be mixed with `--state`.
+`--state` can be given as many times as you like. `--out DIR` says where the snapshot folder goes (default `./.arkwarden-graph/snapshots/`, which gets a `.gitignore` that ignores everything in `.arkwarden-graph`, so a `git add -A` does not commit the snapshot; a folder you name is yours, and gets none), `--label` names the snapshot, `--parent ID` names the snapshot it follows, and `--created-at` fixes the time (RFC 3339) for a repeatable build. `--from-json` stays, as a path for tests; it cannot be mixed with `--state`.
 
 ## Locations
 

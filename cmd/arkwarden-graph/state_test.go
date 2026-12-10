@@ -283,3 +283,31 @@ func TestPlantedSecretsNeverReachAnOutputFile(t *testing.T) {
 		t.Errorf("%d nodes and %d edges: the snapshot is nearly empty: %s", len(l.Tables.Nodes), len(l.Tables.Edges), raw)
 	}
 }
+
+// A snapshot built into the default folder, inside the working directory, is
+// kept out of the repository the command is run in: the folder ignores itself.
+func TestDefaultFolderIgnoresItself(t *testing.T) {
+	state, err := filepath.Abs(filepath.Join(statesDir, "net.tfstate"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	code, out, errs := exec(t, "snapshot", "build", "--created-at", "2026-11-25T12:00:00Z", "--state", state)
+	if code != 0 {
+		t.Fatalf("exit %d: %s%s", code, out, errs)
+	}
+	raw, err := os.ReadFile(filepath.Join(".arkwarden-graph", ".gitignore"))
+	if err != nil || !strings.HasSuffix(strings.TrimSpace(string(raw)), "\n*") {
+		t.Errorf(".gitignore: %q, %v", raw, err)
+	}
+	// Another folder is the person's own and gets no file.
+	other := t.TempDir()
+	if code, out, errs := exec(t, "snapshot", "build", "--out", filepath.Join(other, "snaps"), "--created-at", "2026-11-25T12:00:00Z", "--state", state); code != 0 {
+		t.Fatalf("exit %d: %s%s", code, out, errs)
+	}
+	for _, p := range []string{filepath.Join(other, ".gitignore"), filepath.Join(other, "snaps", ".gitignore")} {
+		if _, err := os.Stat(p); err == nil {
+			t.Errorf("%s was written", p)
+		}
+	}
+}

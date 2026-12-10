@@ -289,7 +289,7 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	dropAddresses := fs.Bool("drop-addresses", false, "leave Terraform addresses, module paths and the Terraform names of resources and module calls out of the snapshot's nodes, to share it outside the team; node IDs of module calls, data sources and resources without an ID stay unkeyed hashes of state location and address unless --hash-ids is also used")
 	timeout := fs.Duration("timeout", defaultBuildTimeout, "the longest the build may take, reading states and inventories included; 0 sets no deadline. SIGINT and SIGTERM stop it too")
 	from := fs.String("from-json", "", "the JSON file of nodes, edges and sources to build from (test and development path)")
-	out := fs.String("out", filepath.Join(".arkwarden-graph", "snapshots"), "the folder to write the snapshot folder into")
+	out := fs.String("out", defaultOut, "the folder to write the snapshot folder into")
 	label := fs.String("label", "", "a name for the snapshot (overrides the file's)")
 	parent := fs.String("parent", "", "the id of the snapshot this one follows (overrides the file's)")
 	created := fs.String("created-at", "", "when the snapshot is written, as RFC 3339 (default: the file's, else now)")
@@ -378,8 +378,29 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 		return exitFailed
 	}
+	if *out == defaultOut {
+		if err := keepOutOfGit(filepath.Dir(defaultOut)); err != nil {
+			fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
+			return exitFailed
+		}
+	}
 	fmt.Fprintf(stdout, "%s\nsnapshot %s\n", dir, s.Manifest.SnapshotID)
 	return code
+}
+
+// defaultOut is where `snapshot build` writes without --out: a folder in the
+// working directory, which may be the root of someone's repository.
+var defaultOut = filepath.Join(".arkwarden-graph", "snapshots")
+
+// keepOutOfGit puts a .gitignore that ignores everything in dir, unless dir has
+// one: a snapshot holds account IDs, ARNs, addresses and tags, and must not be
+// committed by a `git add -A` of the repository it was built in.
+func keepOutOfGit(dir string) error {
+	file := filepath.Join(dir, ".gitignore")
+	if _, err := os.Stat(file); err == nil {
+		return nil
+	}
+	return os.WriteFile(file, []byte("# A snapshot holds account IDs, ARNs, addresses and tags: keep it out of the repository.\n*\n"), 0o644) //nolint:gosec // a text file meant to be read
 }
 
 // readEstate decodes the JSON file of rows.

@@ -57,6 +57,9 @@ func trustReads(t *testing.T) []Read {
 		roleResource(t, "partner", policy(allow(`{"AWS":"arn:aws:iam::222222222222:role/partner"}`, ""))),
 		roleResource(t, "unknownrole", policy(allow(`{"AWS":"arn:aws:iam::111111111111:role/not-in-state"}`, ""))),
 		roleResource(t, "web", policy(`{"Effect":"Allow","Action":"sts:AssumeRoleWithWebIdentity","Principal":{"Federated":"arn:aws:iam::111111111111:oidc-provider/token.example.com"}}`)),
+		roleResource(t, "openorg", policy(allow(`{"AWS":"*"}`, `,"Condition":{"StringEquals":{"aws:PrincipalOrgID":"o-abc123"}}`))),
+		roleResource(t, "openmixed", policy(allow(`{"AWS":"*"}`, `,"Condition":{"StringEquals":{"aws:PrincipalOrgID":"o-abc123"}}`), allow(`"*"`, ""))),
+		roleResource(t, "openmixedrev", policy(allow(`"*"`, ""), allow(`{"AWS":"*"}`, `,"Condition":{"StringEquals":{"aws:PrincipalOrgID":"o-abc123"}}`))),
 		roleResource(t, "federated", policy(allow(`{"Federated":"arn:aws:iam::111111111111:saml-provider/idp"}`, ""))),
 		roleResource(t, "gha", policy(`{"Effect":"Allow","Action":"sts:AssumeRoleWithWebIdentity","Principal":{"Federated":"arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com"}`+plantedCondition+`}`)),
 		roleResource(t, "sso", policy(`{"Effect":"Allow","Action":["sts:AssumeRoleWithSAML","sts:TagSession"],"Principal":{"Federated":"arn:aws:iam::444444444444:saml-provider/Okta"}}`)),
@@ -135,6 +138,16 @@ func TestCanAssumeFromTrustPolicies(t *testing.T) {
 	for _, name := range []string{"open", "openaws"} {
 		if e, from := one(name); from.InventoryType != "any_principal" || e.Confidence != snapshot.Inferred || e.Basis != BasisTrustWildcard {
 			t.Errorf("%s: %+v from %+v", name, e, from)
+		}
+	}
+	// A wildcard that has a condition is not an open one: its basis says so.
+	if e, from := one("openorg"); from.InventoryType != "any_principal" || e.Confidence != snapshot.Inferred || e.Basis != BasisTrustCondition {
+		t.Errorf("conditional wildcard: %+v from %+v", e, from)
+	}
+	// Given both, the one without a condition wins, whichever comes first.
+	for _, name := range []string{"openmixed", "openmixedrev"} {
+		if e, _ := one(name); e.Basis != BasisTrustWildcard {
+			t.Errorf("%s: %+v", name, e)
 		}
 	}
 	// A condition is not evaluated: the edge stays, inferred.

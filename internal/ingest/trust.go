@@ -146,6 +146,12 @@ func (b *builder) roleTrust(s *docState, role string, stmts []tfstate.TrustState
 	for _, st := range stmts {
 		denied = denied || strings.EqualFold(st.Effect, "deny")
 	}
+	// The edges of the role, by where they start: where two statements give the
+	// same edge, the stronger confidence wins and, among equals, the claim
+	// that has no condition or Deny in it.
+	type claim struct{ basis, conf string }
+	var order []string
+	claims := map[string]claim{}
 	for _, st := range stmts {
 		federated := st.AssumesWithWebIdentity || st.AssumesWithSAML
 		if !strings.EqualFold(st.Effect, "allow") || !st.Assumes && !federated {
@@ -181,16 +187,34 @@ func (b *builder) roleTrust(s *docState, role string, stmts []tfstate.TrustState
 			}
 			basis, conf := ref.basis, ref.conf
 			switch {
-			case basis == BasisTrustWildcard:
 			case st.Conditional:
+				// Also for a wildcard: an org-restricted trust must not read as an open one.
 				basis, conf = BasisTrustCondition, snapshot.Inferred
+			case basis == BasisTrustWildcard:
 			case denied:
 				basis, conf = BasisTrustDeny, snapshot.Inferred
 			}
-			b.addEdge(snapshot.EdgeCanAssume, basis, conf, ref.id, role, s.source)
+			old, seen := claims[ref.id]
+			switch {
+			case !seen:
+				order = append(order, ref.id)
+			case rank(old.conf) > rank(conf):
+				continue
+			case rank(old.conf) == rank(conf) && (!qualified(old.basis) || qualified(basis)):
+				continue
+			}
+			claims[ref.id] = claim{basis, conf}
 		}
 	}
+	for _, id := range order {
+		c := claims[id]
+		b.addEdge(snapshot.EdgeCanAssume, c.basis, c.conf, id, role, s.source)
+	}
 }
+
+// qualified says a trust edge rests on a statement with a Condition or a Deny
+// beside it, which are not evaluated, so it claims less than one without.
+func qualified(basis string) bool { return basis == BasisTrustCondition || basis == BasisTrustDeny }
 
 // What principal makes of a principal of a trust policy.
 const (

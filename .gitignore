@@ -5,6 +5,7 @@
 /.arkwarden-graph/
 # Release archives (scripts/package-release.sh)
 dist/
+/THIRD_PARTY_NOTICES.txt
 .DS_Store
 .idea
 .vscode

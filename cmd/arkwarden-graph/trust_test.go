@@ -15,7 +15,7 @@ import (
 
 // TestTrustPolicyNeverReachesAnOutputFile plants values in the trust policy of
 // roles (a Sid, an external ID in a condition, a condition key, a federated
-// provider and the policy's version and action text) and builds a snapshot
+// provider (kept as a principal, hashed under a key) and the policy's version and action text) and builds a snapshot
 // plain, with --hash-ids, with --drop-addresses and with both. The principals
 // make can_assume edges, but none of the planted text may be in any file the
 // command writes, in the manifest, or on the output of the commands that read
@@ -71,9 +71,11 @@ func TestTrustPolicyNeverReachesAnOutputFile(t *testing.T) {
 			outputs[strings.Join(args[:2], " ")+string(rune('a'+i))+" stderr"] = e
 		}
 
-		secrets := []string{"PLANTED-SID", "PLANTED-EXTERNAL-ID", "PLANTED-COND", "PLANTED-PROVIDER", "2012-10-17", "sts:AssumeRole", "ExternalId", "StringEquals", "oidc-provider"}
+		secrets := []string{"PLANTED-SID", "PLANTED-EXTERNAL-ID", "PLANTED-COND", "2012-10-17", "sts:AssumeRole", "ExternalId", "StringEquals"}
 		if hashed {
-			secrets = append(secrets, "partner-PLANTEDNAME", "ec2.amazonaws.com", "role/ci")
+			// A federated provider is a principal like the partner: its ARN is
+			// a placeholder's id, and with a key it is hashed.
+			secrets = append(secrets, "partner-PLANTEDNAME", "ec2.amazonaws.com", "role/ci", "PLANTED-PROVIDER", "oidc-provider")
 		}
 		for file, content := range outputs {
 			for _, secret := range secrets {

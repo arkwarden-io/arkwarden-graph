@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/arkwarden-io/arkwarden-import/pkg/tfstate"
+
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
 
@@ -586,5 +588,47 @@ func TestPlantedSecretsInAnInventoryAreNotKept(t *testing.T) {
 	}
 	if err := snapshot.Validate(&res.Tables); err != nil {
 		t.Error(err)
+	}
+}
+
+// A state resource whose ID says no account is not the thing every account's
+// inventory lists under that ID. With the inventories of two accounts listing
+// the ID, neither is joined to it: each stays its own node, and the limits count them.
+func TestInventoryOfTwoAccountsIsNotJoinedToAnAccountlessStateNode(t *testing.T) {
+	const state = `{"version":4,"serial":1,"lineage":"l","terraform_version":"1.9.0","outputs":{},"resources":[
+	 {"mode":"managed","type":"aws_iam_role_policy_attachment","name":"admin","provider":"provider[\"registry.terraform.io/hashicorp/aws\"]",
+	  "instances":[{"attributes":{"id":"deploy/arn:aws:iam::aws:policy/AdministratorAccess"}}]}]}`
+	const root = "s3://b/a/terraform.tfstate"
+	d, err := tfstate.Parse([]byte(state), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := []Read{{Location: root, Docs: []tfstate.Document{d}}}
+	const attach = `{"type":"aws_iam_role_policy_attachment","id":"deploy/arn:aws:iam::aws:policy/AdministratorAccess","status":"unmanaged","status_basis":"none","account":`
+
+	// One account lists it: the state node is that account's.
+	res := buildBoth(t, reads, writeInventory(t, attach+`"111111111111"}`))
+	n := nodeAt(t, res.Tables, root, "aws_iam_role_policy_attachment.admin")
+	if n.Account != "111111111111" || n.ManagedStatus != snapshot.Managed || countNodes(res.Tables, "aws_iam_role_policy_attachment") != 1 {
+		t.Errorf("one account: %+v", n)
+	}
+
+	// Two do: it cannot be said which, so neither is.
+	res = buildBoth(t, reads, writeInventory(t, attach+`"111111111111"},`+attach+`"222222222222"}`))
+	n = nodeAt(t, res.Tables, root, "aws_iam_role_policy_attachment.admin")
+	if n.Account != "" || n.ManagedStatus != snapshot.Managed {
+		t.Errorf("two accounts: the state node was joined: %+v", n)
+	}
+	accounts := map[string]snapshot.Node{}
+	for _, x := range res.Tables.Nodes {
+		if x.InventoryType == "aws_iam_role_policy_attachment" && x.Address == "" {
+			accounts[x.Account] = x
+		}
+	}
+	if len(accounts) != 2 || accounts["222222222222"].ManagedStatus != snapshot.Unmanaged {
+		t.Errorf("the inventory resources are not nodes of their own: %+v", accounts)
+	}
+	if !strings.Contains(res.Limits, "2 inventory resources match a state resource that names no account") {
+		t.Errorf("limits: %s", res.Limits)
 	}
 }

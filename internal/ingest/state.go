@@ -228,8 +228,8 @@ type builder struct {
 	joined       map[string]bool
 	stateManaged []string
 
-	credentialIDs, tagsDropped, claimedManaged, mislabelled, tagValuesHashed int
-	cappedInstances, cappedEdges, collapsedDeps                              int
+	credentialIDs, tagsDropped, claimedManaged, mislabelled, tagValuesHashed, ambiguousJoins int
+	cappedInstances, cappedEdges, collapsedDeps                                              int
 
 	// key hashes the snapshot, if not nil (see Options.HashKey). raw holds the
 	// ID and ARN a state gave each resource node, as written, to be matched to

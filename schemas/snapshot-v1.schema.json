@@ -12,7 +12,7 @@
       "const": "arkwarden-graph/snapshot/v1"
     },
     "format_minor": {
-      "description": "The minor version. Additive changes only within a major: a reader accepts an unknown column or kind.",
+      "description": "The minor version. Additive changes only within a major, each in a new minor schema file that consumers adopt before any producer emits it.",
       "type": "integer",
       "minimum": 0
     },

@@ -23,7 +23,7 @@
       "pattern": "^[0-9a-f]{64}$"
     },
     "kind": {
-      "description": "The edge kind. v0 writes depends_on, contained_in, defined_in and reads_state_of, format minor 2 adds can_assume (a principal to a role its trust policy names), and format minor 3 adds can_read and can_write (a principal to a resource an iam-lens result says it can read or write); later minor versions may add kinds, so readers accept an unknown one.",
+      "description": "The edge kind. v0 writes depends_on, contained_in, defined_in and reads_state_of, format minor 2 adds can_assume (a principal to a role its trust policy names), and format minor 3 adds can_read and can_write (a principal to a resource an iam-lens result says it can read or write); later minor versions may add kinds, which every consumer supports before any producer emits one.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
     },

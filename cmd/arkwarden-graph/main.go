@@ -31,29 +31,34 @@ const usage = `usage: arkwarden-graph <command> [flags]
 commands:
   snapshot verify [--json] <dir>      check a snapshot folder against its manifest, and its
                                       signature if it has one (--key PUBKEY, or --certificate-identity
-                                      and --certificate-oidc-issuer; --trusted-root FILE,
-                                      --require-signature). A key or identity given means
-                                      the snapshot must be signed by it: unsigned fails (exit 4)
+                                      [--certificate-identity-regexp RE] and --certificate-oidc-issuer
+                                      [--certificate-oidc-issuer-regexp RE]; --trusted-root FILE,
+                                      --require-signature, --max-age DURATION). A key or identity given
+                                      means the snapshot must be signed by it: unsigned fails (exit 4)
   snapshot sign (--key FILE | --keyless) [--force] <dir>
                                       sign the manifest: write manifest.sig.json, a Sigstore bundle
   query <dir> --sql TEXT              read-only SQL over a snapshot, with row caps and a
   query <dir> --stored NAME [--param k=v ...]
                                       citation of the snapshot, query and result
-                                      (--json, --answer-out FILE, --list). A snapshot that does not
+                                      (--json, --answer-out FILE, --list, --limit N, --max-bytes N,
+                                      --timeout DUR, --memory SIZE). A snapshot that does not
                                       verify exits 4, as verify does; the signature flags of verify
                                       apply (a --key or identity given requires a signature)
-  verify --answer FILE [--snapshot <dir>]
+  verify --answer FILE [--snapshot <dir>] [--snapshots DIR] [--timeout DUR]
                                       re-run a cited answer against its snapshot
   diff [--json] <a> [<b>]             what changed from snapshot a to snapshot b
                                       (b defaults to a's parent: what changed in a)
-  serve-mcp <dir> [--tools LIST] [--audit-log FILE] [--audit-log-queries]
+  serve-mcp <dir> [--tools LIST] [--audit-log FILE] [--audit-log-queries] [--memory SIZE]
                                       an MCP server on stdio over a verified snapshot:
                                       inventory, blast_radius, query, snapshot_info
-                                      (the signature flags of verify check its signature)
-  export graph [-o FILE] [--cloud NAME] <dir>
+                                      (the signature flags of verify check its signature, and
+                                      --max-age refuses an old snapshot)
+  export graph [-o FILE | --output FILE] [--cloud NAME] <dir>
                                       write a snapshot as an ArkWarden Import graph/v1 document
-                                      (lossy) that ArkWarden Diagram can draw
+                                      (lossy) that ArkWarden Diagram can draw (the signature flags
+                                      and --max-age of verify apply)
   snapshot build --state LOCATION [--state LOCATION ...] [--inventory FILE ...] [--out DIR] [--label TEXT]
+                                      [--parent ID] [--created-at RFC3339] [--timeout DUR]
                                       read Terraform state into a snapshot: a path, s3://bucket/prefix,
                                       gs://bucket/prefix, azblob://account/container/prefix or
                                       hcp://organization/workspace; --inventory adds what is live,

@@ -93,7 +93,9 @@ A key signature does not pass a keyless check and the reverse: `--key` requires 
 
 ## In the MCP server
 
-`serve-mcp` takes the same flags (`--key`, `--certificate-identity`, `--certificate-oidc-issuer`, `--trusted-root`, `--require-signature`). The `snapshot_info` tool and the server's instructions report the signature status: `unsigned`, `signed_unverified`, or `verified` with its signer when the server was started with something to check it with. A signature that does not check, or a signature file that is not a bundle, stops the server from starting (exit 4), as a snapshot that does not verify does; so does a snapshot with no verified signature when a `--key` or an identity was given, or `--require-signature`. The status is read once, at start-up, with the snapshot.
+`serve-mcp`, `query` and `export graph` take the same flags (`--key`, `--certificate-identity`, `--certificate-oidc-issuer`, `--trusted-root`, `--require-signature`). The `snapshot_info` tool and the server's instructions report the signature status: `unsigned`, `signed_unverified`, or `verified` with its signer when the server was started with something to check it with. A signature that does not check, or a signature file that is not a bundle, stops the server from starting (exit 4), as a snapshot that does not verify does; so does a snapshot with no verified signature when a `--key` or an identity was given, or `--require-signature`. The status is read once, at start-up, with the snapshot.
+
+**A signature proves who made a snapshot, not when.** Someone who can write to the snapshot folder or bucket can put back an older snapshot that was genuinely signed before an exposure was fixed, and it verifies. `--max-age DURATION` (for example `24h`), on `verify`, `snapshot verify`, `query`, `export graph` and `serve-mcp`, refuses a snapshot whose `created_at` is longer ago than that, by the clock of the machine it runs on, after the signature has checked.
 
 ## What is read once
 

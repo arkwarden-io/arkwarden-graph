@@ -94,6 +94,16 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 	if problem := signatureProblem(sig, vf.required()); problem != "" {
 		res.Problems = append(res.Problems, problem)
 	}
+	if res.OK() {
+		var m struct {
+			CreatedAt string `json:"created_at"`
+		}
+		if json.Unmarshal(manifest, &m) == nil {
+			if problem := vf.ageProblem(m.CreatedAt); problem != "" {
+				res.Problems = append(res.Problems, problem)
+			}
+		}
+	}
 	switch {
 	case *asJSON:
 		writeJSON(stdout, struct {

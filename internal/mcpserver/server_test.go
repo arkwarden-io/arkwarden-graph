@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -757,5 +758,18 @@ func TestEveryResultCarriesTheDataNotice(t *testing.T) {
 	raw, _ := json.Marshal(q.Answer)
 	if strings.Contains(string(raw), "untrusted") {
 		t.Errorf("the answer holds the notice: %s", raw)
+	}
+}
+
+// A snapshot older than MaxAge is not served, signed or not: a signature proves
+// who made it, not when. The estate was made in November 2026.
+func TestSnapshotOlderThanMaxAgeIsNotServed(t *testing.T) {
+	st, _ := mcp.NewInMemoryTransports()
+	if err := Serve(t.Context(), Config{Dir: copyEstate(t), MaxAge: time.Hour}, st); !errors.Is(err, ErrNotVerified) || !strings.Contains(err.Error(), "older than the --max-age") {
+		t.Errorf("served, or the wrong error: %v", err)
+	}
+	cs := connect(t, Config{Dir: copyEstate(t), MaxAge: 876000 * time.Hour})
+	if info, _ := call[InfoOut](t, cs, "snapshot_info", nil); info.SnapshotID == "" {
+		t.Error("a snapshot inside the limit was not served")
 	}
 }

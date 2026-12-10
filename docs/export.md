@@ -9,7 +9,7 @@ arkwarden-graph export graph <snapshot-dir> --cloud aws     # needed if the snap
 arkwarden-diagram graph graph.json -o estate.svg                   # ArkWarden Diagram draws it
 ```
 
-The command verifies the snapshot first, as `snapshot verify` does, so a document never comes from a snapshot whose files do not match its manifest. It reads local files only. It prints the document and nothing else on standard output (with `-o`, one line naming the file, its nodes and its edges), and says on standard error what was left out.
+The command verifies the snapshot first, as `snapshot verify` does, so a document never comes from a snapshot whose files do not match its manifest. It takes the signature flags of `verify` (`--key`, `--certificate-identity` with `--certificate-oidc-issuer`, `--require-signature`: what you trust must have signed it) and `--max-age`, as `query` does ([signing.md](signing.md)). It reads local files only. It prints the document and nothing else on standard output (with `-o`, one line naming the file, its nodes and its edges), and says on standard error what was left out.
 
 ## What a snapshot becomes
 

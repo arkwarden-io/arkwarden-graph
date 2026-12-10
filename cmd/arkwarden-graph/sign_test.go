@@ -282,3 +282,48 @@ func TestServeMCPRefusesASignatureThatDoesNotCheck(t *testing.T) {
 		t.Errorf("unsigned, required: exit %d\n%s", code, errs)
 	}
 }
+
+// export graph checks a signature as query and serve-mcp do, and every command
+// that reads a snapshot can refuse one that is too old: a signature proves who
+// made it, not when.
+func TestExportGraphChecksTheSignatureAndTheAge(t *testing.T) {
+	_, dir := build(t)
+	keys := signingtest.NewKeys(t, "p256")
+	other := signingtest.NewKeys(t, "p256")
+
+	// Unsigned, with a key to trust: refused, as query refuses it.
+	if code, _, errs := exec(t, "export", "graph", "--cloud", "aws", "--key", keys.Public, dir); code != exitVerifyFailed || !strings.Contains(errs, "no signature that verifies") {
+		t.Errorf("unsigned: exit %d: %s", code, errs)
+	}
+	if code, _, errs := exec(t, "snapshot", "sign", "--key", keys.Private, dir); code != 0 {
+		t.Fatalf("sign: %d %s", code, errs)
+	}
+	if code, out, errs := exec(t, "export", "graph", "--cloud", "aws", "--key", keys.Public, dir); code != 0 || !strings.Contains(out, `"nodes"`) {
+		t.Errorf("signed with the key: exit %d: %s", code, errs)
+	}
+	if code, _, errs := exec(t, "export", "graph", "--cloud", "aws", "--key", other.Public, dir); code != exitVerifyFailed || !strings.Contains(errs, "manifest.sig.json") {
+		t.Errorf("another key: exit %d: %s", code, errs)
+	}
+
+	// The estate was made on 25 Nov 2026: a day is too short, a century is long enough.
+	for name, args := range map[string][]string{
+		"export graph":    {"export", "graph", "--cloud", "aws", dir},
+		"query":           {"query", "--sql", "SELECT 1", dir},
+		"snapshot verify": {"snapshot", "verify", dir},
+		"verify":          {"verify", dir},
+	} {
+		with := func(age string) []string { return append(append([]string{}, args[:len(args)-1]...), "--max-age", age, dir) }
+		// verify prints what failed on standard output, the others on standard error.
+		code, out, errs := exec(t, with("24h")...)
+		if code != exitVerifyFailed || !strings.Contains(errs+out, "older than the --max-age of 24h0m0s") {
+			t.Errorf("%s --max-age 24h: exit %d: %s%s", name, code, errs, out)
+		}
+		// Inside the limit it runs; a build without the query engine says so, which is not the age.
+		if code, _, errs := exec(t, with("876000h")...); code != 0 && !strings.Contains(errs, "query engine not built in") {
+			t.Errorf("%s --max-age 876000h: exit %d: %s", name, code, errs)
+		}
+	}
+	if code, _, errs := exec(t, "snapshot", "verify", "--max-age", "-1h", dir); code != exitUsage || !strings.Contains(errs, "--max-age must not be negative") {
+		t.Errorf("a negative age: exit %d: %s", code, errs)
+	}
+}

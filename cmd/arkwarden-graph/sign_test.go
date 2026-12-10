@@ -312,7 +312,9 @@ func TestExportGraphChecksTheSignatureAndTheAge(t *testing.T) {
 		"snapshot verify": {"snapshot", "verify", dir},
 		"verify":          {"verify", dir},
 	} {
-		with := func(age string) []string { return append(append([]string{}, args[:len(args)-1]...), "--max-age", age, dir) }
+		with := func(age string) []string {
+			return append(append([]string{}, args[:len(args)-1]...), "--max-age", age, dir)
+		}
 		// verify prints what failed on standard output, the others on standard error.
 		code, out, errs := exec(t, with("24h")...)
 		if code != exitVerifyFailed || !strings.Contains(errs+out, "older than the --max-age of 24h0m0s") {

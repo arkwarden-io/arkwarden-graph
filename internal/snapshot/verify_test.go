@@ -201,3 +201,50 @@ func TestLoadAndVerifyReturnTheManifestBytesTheyHashed(t *testing.T) {
 		t.Errorf("no folder: %+v", res)
 	}
 }
+
+// writeWithManifest writes s with its manifest changed by edit and its id made
+// again, as anyone who hands out a snapshot can.
+func writeWithManifest(t *testing.T, edit func(*Manifest)) string {
+	t.Helper()
+	s := mustBuild(t, estate(), estateOptions())
+	edit(&s.Manifest)
+	s.Manifest.SnapshotID = ""
+	raw, _ := marshalManifest(s.Manifest)
+	s.Manifest.SnapshotID, _ = ManifestID(raw)
+	s.Files[ManifestFile], _ = marshalManifest(s.Manifest)
+	dir := t.TempDir()
+	for name, data := range s.Files {
+		_ = os.WriteFile(filepath.Join(dir, name), data, 0o644)
+	}
+	return dir
+}
+
+// A label and a parent id are read by people and by programs that print them,
+// so a snapshot whose label holds a control character (an escape sequence), or
+// whose parent_id is no snapshot id, does not verify, however honestly it was hashed.
+func TestVerifyRefusesALabelWithControlCharactersAndAParentThatIsNoID(t *testing.T) {
+	for name, edit := range map[string]func(*Manifest){
+		"escape in the label": func(m *Manifest) { m.Label = "ok\x1b]0;pwned\x07\x1b[2J" },
+		"newline in label":    func(m *Manifest) { m.Label = "a\nb" },
+		"bidi in the label":   func(m *Manifest) { m.Label = "a\u202eb" },
+		"escape as parent":    func(m *Manifest) { m.ParentID = "\x1b[2J" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			res := Verify(writeWithManifest(t, edit))
+			if res.OK() {
+				t.Fatal("verified")
+			}
+			if strings.ContainsAny(res.Error(), "\x1b\x07\u202e") {
+				t.Errorf("the problems repeat the value: %q", res.Error())
+			}
+		})
+	}
+	if res := Verify(writeWithManifest(t, func(m *Manifest) { m.Label = "release 2026-12 (prod) é" })); !res.OK() {
+		t.Errorf("a plain label: %v", res.Error())
+	}
+	opts := estateOptions()
+	opts.Label = "x\x1b[31m"
+	if _, err := Build(estate(), opts); err == nil {
+		t.Error("Build accepted a label with an escape")
+	}
+}

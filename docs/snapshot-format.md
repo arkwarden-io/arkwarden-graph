@@ -21,7 +21,7 @@ The folder is named by the creation time (UTC) and the first twelve characters o
 | --- | --- |
 | `format`, `format_minor` | `arkwarden-graph/snapshot/v1` and the minor version the writer used |
 | `snapshot_id` | the content hash of the manifest (below) |
-| `parent_id`, `label` | the snapshot this one follows (the default for `diff`), and a name |
+| `parent_id`, `label` | the snapshot this one follows (the default for `diff`), and a name; `parent_id` is a snapshot id and `label` holds no control character, which `verify` and the build refuse |
 | `created_at`, `tool` | when it was made, and the program and its version. The writer is given the time and does not read the clock |
 | `status` | `ok`, or `partial` if a source did not read in full |
 | `tables` | for each table: name, file, SHA-256, row count and row schema |

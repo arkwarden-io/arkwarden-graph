@@ -52,6 +52,9 @@ func Build(in Tables, opts BuildOptions) (*Snapshot, error) {
 	if opts.ParentID != "" && !hexID.MatchString(opts.ParentID) {
 		return nil, fmt.Errorf("snapshot: parent id %q is not a hex SHA-256", opts.ParentID)
 	}
+	if UnsafeText(opts.Label) {
+		return nil, errors.New("snapshot: the label holds a control character")
+	}
 	t := normalise(in)
 	if err := Validate(&t); err != nil {
 		return nil, fmt.Errorf("snapshot: invalid rows:\n%w", err)

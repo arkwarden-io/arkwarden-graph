@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // The limits of reading a snapshot. A snapshot is read whole, so a file or a
@@ -149,6 +151,15 @@ func Load(dir string) (*Loaded, error) {
 	return l, nil
 }
 
+// UnsafeText says a string holds what could rewrite a terminal it is printed
+// to: a control character (an escape sequence, a line break), a format
+// character such as a right-to-left override, or bytes that are not UTF-8.
+func UnsafeText(s string) bool {
+	return !utf8.ValidString(s) || strings.ContainsFunc(s, func(r rune) bool {
+		return unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
+	})
+}
+
 func load(dir string) (*Loaded, VerifyResult, []byte) {
 	res := VerifyResult{Dir: dir, Problems: []string{}}
 	fail := func(format string, args ...any) { res.Problems = append(res.Problems, fmt.Sprintf(format, args...)) }
@@ -167,6 +178,14 @@ func load(dir string) (*Loaded, VerifyResult, []byte) {
 	if m.Format != Format {
 		fail("%s: format %q is not supported (this reader reads %q)", ManifestFile, m.Format, Format)
 		return nil, res, raw
+	}
+	// Free text a person reads and a terminal prints: it cannot carry an
+	// escape sequence, and a parent is a snapshot id. The value is not repeated.
+	if UnsafeText(m.Label) {
+		fail("%s: label holds a control character", ManifestFile)
+	}
+	if m.ParentID != "" && !hexID.MatchString(m.ParentID) {
+		fail("%s: parent_id is not a snapshot id", ManifestFile)
 	}
 	id, err := ManifestID(raw)
 	if err != nil {

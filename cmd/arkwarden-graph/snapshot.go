@@ -112,22 +112,22 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 			Signature signing.Status `json:"signature"`
 		}{res.OK(), res, sig})
 	case res.OK():
-		fmt.Fprintf(stdout, "ok: %s\n  snapshot  %s\n", res.Dir, res.SnapshotID)
+		fmt.Fprintf(stdout, "ok: %s\n  snapshot  %s\n", printable(res.Dir), printable(res.SnapshotID))
 		if res.ParentID != "" {
-			fmt.Fprintf(stdout, "  parent    %s\n", res.ParentID)
+			fmt.Fprintf(stdout, "  parent    %s\n", printable(res.ParentID))
 		}
 		if res.Label != "" {
-			fmt.Fprintf(stdout, "  label     %s\n", res.Label)
+			fmt.Fprintf(stdout, "  label     %s\n", printable(res.Label))
 		}
 		for _, t := range res.Tables {
-			fmt.Fprintf(stdout, "  %-9s %d rows, sha256 %s\n", t.Name, t.Rows, t.SHA256)
+			fmt.Fprintf(stdout, "  %-9s %d rows, sha256 %s\n", printable(t.Name), t.Rows, printable(t.SHA256))
 		}
 		fmt.Fprintf(stdout, "  signature %s\n", printable(sig.String()))
 		if sig.State == signing.SignedUnverified {
 			fmt.Fprintln(stdout, "            not checked: give --key, or --certificate-identity and --certificate-oidc-issuer")
 		}
 	default:
-		fmt.Fprintf(stdout, "FAILED: %s does not verify\n", res.Dir)
+		fmt.Fprintf(stdout, "FAILED: %s does not verify\n", printable(res.Dir))
 		for _, p := range res.Problems {
 			fmt.Fprintf(stdout, "  - %s\n", printable(p))
 		}

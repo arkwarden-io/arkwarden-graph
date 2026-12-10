@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
 
 const estateJSON = "../../internal/snapshot/testdata/estate.json"
@@ -227,5 +229,43 @@ func TestPrintableEscapesControlCharacters(t *testing.T) {
 		if got := printable(in); got != want {
 			t.Errorf("printable(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A label or parent id with an escape sequence in it, in a manifest hashed
+// honestly, does not verify and never reaches the terminal; building one is refused.
+func TestVerifyDoesNotPrintAnEscapeFromTheManifest(t *testing.T) {
+	_, dir := build(t)
+	path := filepath.Join(dir, "manifest.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["label"] = "ok\x1b]0;pwned\x07\x1b[2J"
+	doc["parent_id"] = "\x1b[31m"
+	doc["snapshot_id"] = ""
+	edited, _ := json.Marshal(doc)
+	id, err := snapshot.ManifestID(edited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc["snapshot_id"] = id
+	edited, _ = json.Marshal(doc)
+	if err := os.WriteFile(path, edited, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"snapshot", "verify", dir}, {"verify", dir}} {
+		code, out, errs := exec(t, args...)
+		if code != exitVerifyFailed || strings.ContainsAny(out+errs, "\x1b\x07") {
+			t.Errorf("%v: exit %d: %q %q", args, code, out, errs)
+		}
+	}
+	code, out, errs := exec(t, "snapshot", "build", "--from-json", estateJSON, "--out", t.TempDir(), "--label", "x\x1b[31m")
+	if code == exitOK || strings.ContainsAny(out+errs, "\x1b") {
+		t.Errorf("build with an escape in the label: exit %d: %q %q", code, out, errs)
 	}
 }

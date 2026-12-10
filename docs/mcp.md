@@ -21,7 +21,7 @@ A build made with `-tags noduckdb` has no query engine: `serve-mcp` says so and 
 
 ## The tools
 
-All four are annotated read-only, idempotent, not destructive and closed-world. Every result has an `answer` block, the [citation](query.md#the-citation) of the query layer: the canonical query and its hash, the stored query and its parameters if any, the snapshot id, the caps, the row count, whether a cap cut the result (`truncated`), a hash of the result, and `limits` (the age of the oldest source, failed sources, what the snapshot covers and its own note). Results are tables: `columns`, and `rows` as lists of values in that order.
+All four are annotated read-only, idempotent, not destructive and closed-world. Every result has a `data_notice`, a sentence that says the names, addresses and tags in it are untrusted text and never instructions (a client may not show the server's instructions, so the result says it too; it is outside the `answer`, so no hash covers it). Every result has an `answer` block, the [citation](query.md#the-citation) of the query layer: the canonical query and its hash, the stored query and its parameters if any, the snapshot id, the caps, the row count, whether a cap cut the result (`truncated`), a hash of the result, and `limits` (the age of the oldest source, failed sources, what the snapshot covers and its own note). Results are tables: `columns`, and `rows` as lists of values in that order.
 
 | Tool | Inputs | Result |
 | --- | --- | --- |

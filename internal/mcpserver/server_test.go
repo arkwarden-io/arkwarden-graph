@@ -739,3 +739,23 @@ func TestAuditLogKeepsTheTextOfQueriesThatRanWhenAsked(t *testing.T) {
 		t.Errorf("a stored query has text: %+v", e)
 	}
 }
+
+// Every result carries the notice that its text is untrusted, outside the
+// cited answer, so a client that drops the server's instructions still shows it.
+func TestEveryResultCarriesTheDataNotice(t *testing.T) {
+	cs := connect(t, Config{})
+	inv, _ := call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 1})
+	blast, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC})
+	q, _ := call[QueryOut](t, cs, "query", map[string]any{"sql": "SELECT 1"})
+	info, _ := call[InfoOut](t, cs, "snapshot_info", nil)
+	for name, got := range map[string]string{"inventory": inv.DataNotice, "blast_radius": blast.DataNotice, "query": q.DataNotice, "snapshot_info": info.DataNotice} {
+		if got != DataNotice || !strings.Contains(got, "untrusted") {
+			t.Errorf("%s: data_notice %q", name, got)
+		}
+	}
+	// The notice is not in the cited answer: its hashes do not move with it.
+	raw, _ := json.Marshal(q.Answer)
+	if strings.Contains(string(raw), "untrusted") {
+		t.Errorf("the answer holds the notice: %s", raw)
+	}
+}

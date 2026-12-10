@@ -63,7 +63,7 @@ Edges follow `graph/v1`: `from` refers to, or depends on, `to`. So what a change
 
 A `terraform_remote_state` is matched to a source by the backend's own naming: bucket and key (and `env:/<workspace>/` for a workspace of the S3 backend), bucket and prefix with `<workspace>.tfstate` for Cloud Storage, account, container and key (and `env:<workspace>`) for Azure, organization and workspace for HCP Terraform, and, for a local backend, the source at the path the data source names, taken from the folder of the state that holds it (an `observed` edge). Where no source is at that path, the one source whose path ends with the path as written is taken (an `inferred` edge); if none, or more than one, does, the data source goes to a placeholder, so `terraform.tfstate` does not link to every state of that name. A path that leaves the data source's own folder (`../net/terraform.tfstate`) cannot be placed and goes to a placeholder.
 
-A resource found in more than one state is one node, listed under the first state read (states are read in order of location), with a `defined_in` edge to each. A data source is identified by the state it is read in, since many states read the same thing.
+A resource found in more than one state is one node, listed under the first state read (states are read in order of location), with a `defined_in` edge to each. A resource whose identifiers say neither an account nor a cloud path (an IAM policy attachment, whose ID is `role-name/policy-arn`) is identified by the state it is read in as well, since the same module applied in two accounts writes the same ID in both. A data source is identified by the state it is read in, since many states read the same thing.
 
 ## Who can assume a role
 

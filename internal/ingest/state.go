@@ -438,6 +438,13 @@ func (b *builder) instanceNode(s *docState, in tfstate.Instance) snapshot.Node {
 		key = "data:" + s.loc + "|" + in.Address
 	} else if key == "" {
 		key = "tf:" + s.loc + "|" + in.Address
+	} else if cloud != "" && sc.account == "" && sc.path == "" {
+		// An ID that says neither which account nor which cloud path it is in
+		// (an IAM policy attachment: role-name/policy-arn) is the same string
+		// in every account the module is applied to, so it is held by the
+		// state it was read in. One whose path is an ARN or a cloud path names
+		// the same thing in every state (a bucket's ARN has no account).
+		key = "id:" + s.loc + "|" + key
 	}
 	nodeID := b.nodeID(snapshot.KindResource, cloud, sc.account, sc.region, tfType, key)
 	if b.key != nil {

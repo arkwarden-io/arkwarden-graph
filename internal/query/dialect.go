@@ -302,6 +302,8 @@ func (w *walker) checkNode(t map[string]any) error {
 			return reject("a table name in an expression is not allowed")
 		}
 		switch class {
+		case "COLUMN_REF":
+			return checkColumnRef(t)
 		case "FUNCTION":
 			return checkFunction(t)
 		case "WINDOW":
@@ -357,6 +359,25 @@ func (w *walker) checkNode(t map[string]any) error {
 		if !okTableFuncs[name] {
 			return reject("table function %s() is not allowed: a query may call %s", name, strings.Join(TableFunctionNames(), ", "))
 		}
+	}
+	return nil
+}
+
+// clockKeywords are the SQL value keywords that read the wall clock. DuckDB
+// parses them as bare column references, not function calls, so the function
+// list never sees them. A query that used one would give a different answer on
+// every run and a cited answer could not be reproduced.
+var clockKeywords = set("current_timestamp", "current_date", "current_time", "localtime", "localtimestamp")
+
+// checkColumnRef refuses a clock keyword written as a column. A qualified name
+// (n.current_date) is a column of a table and is left to the binder.
+func checkColumnRef(t map[string]any) error {
+	names, _ := t["column_names"].([]any)
+	if len(names) != 1 {
+		return nil
+	}
+	if name := strings.ToLower(str(names[0])); clockKeywords[name] {
+		return reject("%s reads the clock and is not allowed: an answer has to be the same each time", name)
 	}
 	return nil
 }

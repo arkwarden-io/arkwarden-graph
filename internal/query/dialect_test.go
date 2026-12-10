@@ -48,6 +48,9 @@ func TestCheckerOnHandWrittenTrees(t *testing.T) {
 		name, tree string
 		ok         bool
 	}{
+		{"a clock keyword as a column", sel(`{"class":"COLUMN_REF","type":"COLUMN_REF","column_names":["CURRENT_TIMESTAMP"]}`), false},
+		{"a plain column", sel(`{"class":"COLUMN_REF","type":"COLUMN_REF","column_names":["name"]}`), true},
+		{"a qualified column", sel(`{"class":"COLUMN_REF","type":"COLUMN_REF","column_names":["n","current_date"]}`), true},
 		{"a constant", sel(`{"class":"CONSTANT","type":"VALUE_CONSTANT","value":{"is_null":false}}`), true},
 		{"an unlisted class", sel(`{"class":"LAMBDA","type":"LAMBDA"}`), false},
 		{"a parameter", sel(`{"class":"PARAMETER","type":"VALUE_PARAMETER"}`), false},

@@ -106,6 +106,13 @@
 - SELECT uuid()
 - SELECT random()
 - SELECT now()
+- SELECT current_timestamp
+- SELECT current_date
+- SELECT current_time
+- SELECT localtime
+- SELECT localtimestamp
+- SELECT CURRENT_TIMESTAMP AS asof
+- SELECT source_id FROM sources WHERE CAST(collected_at AS DATE) < current_date
 - SELECT repeat('a', 1000000000)
 - SELECT main.lower(name) FROM nodes
 - SELECT memory.main.lower(name) FROM nodes

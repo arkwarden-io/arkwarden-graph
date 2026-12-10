@@ -46,7 +46,7 @@ commands:
                                       re-run a cited answer against its snapshot
   diff [--json] <a> [<b>]             what changed from snapshot a to snapshot b
                                       (b defaults to a's parent: what changed in a)
-  serve-mcp <dir> [--tools LIST] [--audit-log FILE]
+  serve-mcp <dir> [--tools LIST] [--audit-log FILE] [--audit-log-queries]
                                       an MCP server on stdio over a verified snapshot:
                                       inventory, blast_radius, query, snapshot_info
                                       (the signature flags of verify check its signature)

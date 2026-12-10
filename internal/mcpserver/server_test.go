@@ -719,3 +719,23 @@ func TestAuditLogKeepsTheTextOfRefusedAndInvalidQueries(t *testing.T) {
 		t.Errorf("%d lines for 5 calls", len(lines))
 	}
 }
+
+// With QueryText on, a query that ran keeps its SQL too, bounded and on one
+// line, so a reviewer can see what the agent asked; without it, only hashes.
+func TestAuditLogKeepsTheTextOfQueriesThatRanWhenAsked(t *testing.T) {
+	const sql = "SELECT count(*)\nFROM nodes"
+	audit := &lockedBuffer{}
+	cs := connect(t, Config{Audit: audit, AuditQueryText: true})
+	call[QueryOut](t, cs, "query", map[string]any{"sql": sql})
+	call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 3})
+	entries := readAudit(t, audit)
+	if len(entries) != 2 {
+		t.Fatalf("%d entries:\n%s", len(entries), audit.String())
+	}
+	if e := entries[0]; e.Outcome != OutcomeOK || e.QueryText != "SELECT count(*) FROM nodes" || e.QueryTextTruncated {
+		t.Errorf("a query that ran: %+v", e)
+	}
+	if e := entries[1]; e.QueryText != "" {
+		t.Errorf("a stored query has text: %+v", e)
+	}
+}

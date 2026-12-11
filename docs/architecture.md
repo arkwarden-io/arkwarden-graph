@@ -62,7 +62,7 @@ Every answer carries a citation: the canonical query and its hash, the stored qu
 
 ## MCP tools
 
-`serve-mcp` is a stdio server. It verifies a snapshot, opens one locked session over it (tables attached read-only) and never writes, never connects to a cloud and takes no credentials. Four tools, all marked read-only: `inventory`, `blast_radius`, `query` and `snapshot_info`. `--tools` turns on a subset, and an append-only audit log records each call as hashes and counts, never rows. See [mcp.md](mcp.md) and [SKILL.md](../SKILL.md).
+`serve-mcp` is a stdio server. It verifies a snapshot, opens one locked session over it (tables attached read-only) and never writes, never connects to a cloud and takes no credentials. Four tools, all marked read-only: `inventory`, `blast_radius`, `query` and `snapshot_info`. `--tools` turns on a subset, and an append-only audit log records each call as hashes and counts, with the SQL of each `query` call (on by default), never rows. See [mcp.md](mcp.md) and [SKILL.md](../SKILL.md).
 
 ## Red lines
 

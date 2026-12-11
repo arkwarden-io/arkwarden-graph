@@ -43,10 +43,11 @@ type AuditEntry struct {
 	SnapshotID string `json:"snapshot_id"`
 	ArgsHash   string `json:"args_hash"`
 	QueryHash  string `json:"query_hash,omitempty"`
-	// QueryText is the SQL of a query call that was refused or invalid, which
-	// has no canonical query to hash: at most MaxAuditQueryBytes, on one
-	// line, with control characters turned to spaces. It is what the agent
-	// sent, so it can hold what the agent had read.
+	// QueryText is the SQL of a query call: the canonical query that
+	// QueryHash is the hash of, for one that ran, or the SQL the agent sent,
+	// for one that was refused, invalid or stopped before it had one. It is
+	// at most MaxAuditQueryBytes, on one line, with control characters turned
+	// to spaces, and can hold what the agent had read.
 	QueryText          string `json:"query_text,omitempty"`
 	QueryTextTruncated bool   `json:"query_text_truncated,omitempty"`
 	StoredQuery        string `json:"stored_query,omitempty"`
@@ -158,8 +159,14 @@ func handle[In, Out any](s *server, tool string, logic func(context.Context, In)
 				e.Client = p.ClientInfo.Name
 			}
 		}
-		if qi, ok := any(in).(QueryIn); ok && qi.SQL != "" && (e.Outcome == OutcomeRefused || e.Outcome == OutcomeInvalid || s.cfg.AuditQueryText) {
-			e.QueryText, e.QueryTextTruncated = auditText(qi.SQL)
+		if qi, ok := any(in).(QueryIn); ok {
+			text := qi.SQL
+			if q != nil {
+				text = q.Answer.Query
+			}
+			if text != "" && (e.Outcome == OutcomeRefused || e.Outcome == OutcomeInvalid || !s.cfg.NoAuditQueryText) {
+				e.QueryText, e.QueryTextTruncated = auditText(text)
+			}
 		}
 		if q != nil {
 			e.QueryHash, e.RowCount, e.Truncated = q.Answer.QueryHash, q.Answer.RowCount, q.Answer.Truncated

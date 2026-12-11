@@ -428,6 +428,7 @@ func (b *builder) addInventories(reads []InventoryRead) {
 			b.mismatched[src] = true
 		}
 	}
+	b.unjoinAmbiguous(placed)
 	for _, p := range placed {
 		if len(p.ids) > 0 {
 			for _, id := range p.ids {
@@ -439,6 +440,38 @@ func (b *builder) addInventories(reads []InventoryRead) {
 	}
 	b.inventoryEdges()
 	b.markMissing()
+}
+
+// unjoinAmbiguous takes an account-less state node out of the placements of the
+// inventory resources of more than one account. A state resource whose
+// identifiers name no account (an IAM policy attachment) matches the same ID in
+// every account an inventory lists it in, and it is only one of them: joining
+// all would mark the others managed. None is joined; each stays a node of its
+// own, with the status its inventory gives it, and the limits count them.
+func (b *builder) unjoinAmbiguous(placed []placement) {
+	accounts := map[string]map[string]bool{}
+	for _, p := range placed {
+		if p.r.Account == "" {
+			continue
+		}
+		for _, id := range p.ids {
+			if b.nodes[id].Account == "" {
+				if accounts[id] == nil {
+					accounts[id] = map[string]bool{}
+				}
+				accounts[id][p.r.Account] = true
+			}
+		}
+	}
+	for i, p := range placed {
+		kept := slices.DeleteFunc(slices.Clone(p.ids), func(id string) bool {
+			return len(accounts[id]) > 1 && p.r.Account != ""
+		})
+		if len(kept) != len(p.ids) {
+			b.ambiguousJoins++
+			placed[i].ids = kept
+		}
+	}
 }
 
 func (b *builder) nodeIDOf(r *invResource) string {
@@ -743,6 +776,9 @@ func (b *builder) inventoryLimits() []string {
 		s = append(s, fmt.Sprintf("%d inventories hash their IDs, so their resources cannot be matched to state; where states were read, those the inventory calls unmanaged are unknown. Build with --hash-ids and the same key to match them.", n))
 	case len(b.mismatched) > 0:
 		s = append(s, fmt.Sprintf("%d inventories hash their IDs and list resources of the types and accounts the states manage, but match none of them, so they were probably hashed with another key; what they call unmanaged is unknown.", len(b.mismatched)))
+	}
+	if b.ambiguousJoins > 0 {
+		s = append(s, fmt.Sprintf("%d inventory resources match a state resource that names no account, and the same ID is listed in more than one account: they are not joined to it and are nodes of their own.", b.ambiguousJoins))
 	}
 	if b.partialInventories > 0 {
 		s = append(s, fmt.Sprintf("%d inventories count resources whose import failed.", b.partialInventories))

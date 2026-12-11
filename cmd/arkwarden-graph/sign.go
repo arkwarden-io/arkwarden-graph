@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/signing"
+	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
 )
 
 // verifyFlags are the flags that say what signature to trust. `verify` and
@@ -17,6 +19,7 @@ import (
 type verifyFlags struct {
 	key, identity, identityRe, issuer, issuerRe, trustedRoot *string
 	require                                                  *bool
+	maxAge                                                   *time.Duration
 }
 
 func addVerifyFlags(fs *flag.FlagSet) verifyFlags {
@@ -28,6 +31,7 @@ func addVerifyFlags(fs *flag.FlagSet) verifyFlags {
 		issuerRe:    fs.String("certificate-oidc-issuer-regexp", "", "the OIDC issuer as a regular expression that must match all of it (anchored as ^(?:...)$)"),
 		trustedRoot: fs.String("trusted-root", "", "a Sigstore trusted_root.json, to check a keyless signature offline (default: the public-good root, fetched with TUF)"),
 		require:     fs.Bool("require-signature", false, "fail if the snapshot has no signature that verified (implied by --key, or --certificate-identity with --certificate-oidc-issuer: what you trust must have signed it)"),
+		maxAge:      fs.Duration("max-age", 0, "fail if the snapshot was made longer ago than this, for example 24h: a signature proves who made a snapshot, not when, so an old genuine one verifies just the same (default: no limit)"),
 	}
 }
 
@@ -47,7 +51,13 @@ func (f verifyFlags) required() bool {
 
 // set reports whether any of the flags was given.
 func (f verifyFlags) set() bool {
-	return f.verifier().Configured() || *f.trustedRoot != "" || *f.require
+	return f.verifier().Configured() || *f.trustedRoot != "" || *f.require || *f.maxAge != 0
+}
+
+// ageProblem says what is wrong with the age of a snapshot made at createdAt
+// against --max-age, or "".
+func (f verifyFlags) ageProblem(createdAt string) string {
+	return snapshot.AgeProblem(createdAt, *f.maxAge, time.Now())
 }
 
 // check validates the flags as a command line: what to trust is complete, and
@@ -57,6 +67,9 @@ func (f verifyFlags) check() (signing.Verifier, error) {
 	v := f.verifier()
 	if err := v.Validate(); err != nil {
 		return v, err
+	}
+	if *f.maxAge < 0 {
+		return v, fmt.Errorf("--max-age must not be negative")
 	}
 	if *f.require && !v.Configured() {
 		return v, fmt.Errorf("--require-signature needs --key, or --certificate-identity and --certificate-oidc-issuer, to check the signature with")

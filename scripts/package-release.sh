@@ -13,6 +13,11 @@
 # Windows). The files are sorted and carry the commit's timestamp, so the same
 # binaries always give the same archives.
 #
+# Each archive holds the binary, LICENSE, README.md, the licence texts of this
+# project and THIRD_PARTY_NOTICES.txt, the notices of the code linked into the
+# binary (scripts/third-party-notices.sh writes it). NOTICES names the file;
+# without it the script looks for THIRD_PARTY_NOTICES.txt at the repository root.
+#
 # Usage: scripts/package-release.sh <version> <bindir> <outdir>
 #   <version>  without the leading v, for example 1.2.3
 set -euo pipefail
@@ -27,6 +32,11 @@ mkdir -p "$3"
 outdir=$(cd "$3" && pwd)
 
 cd "$(dirname "$0")/.."
+notices=${NOTICES:-THIRD_PARTY_NOTICES.txt}
+if [ ! -s "$notices" ]; then
+  echo "package-release: $notices is missing or empty: run scripts/third-party-notices.sh $notices" >&2
+  exit 1
+fi
 epoch=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 
 # The builds a release must have: the query engine on every platform the
@@ -67,6 +77,7 @@ for dir in "$bindir"/bin-*; do
   mkdir -p "$root/LICENSES"
   install -m 0755 "$dir/$bin" "$root/$bin"
   install -m 0644 LICENSE README.md "$root/"
+  install -m 0644 "$notices" "$root/THIRD_PARTY_NOTICES.txt"
   install -m 0644 LICENSES/AGPL-3.0-only.txt LICENSES/Apache-2.0.txt "$root/LICENSES/"
   find "$root" -exec touch -h -d "@$epoch" {} +
 

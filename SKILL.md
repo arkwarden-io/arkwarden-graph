@@ -27,7 +27,7 @@ Some of these may be switched off: use the ones you are given.
 
 Every result has an `answer` block. Use it:
 
-- **Quote the `snapshot_id`** (the first 12 characters will do) and the oldest source time in `limits.oldest_source`, so the person can see how old the answer is.
+- **Quote the `snapshot_id`** (the first 12 characters will do) and the oldest source time in `limits.oldest_source`, so the person can see how old the answer is. For a snapshot read from Terraform state, that time is when the state was read, not when it was last applied: say so, and do not call an answer current on the strength of it.
 - **If `truncated` is true,** the result is not the whole answer: say so, and narrow the question or page through it. Counts in a truncated `blast_radius` are lower bounds.
 - **If `limits.status` is `partial`, or `limits.failed_sources` is above 0,** part of the estate was not read: say which (`limits.failed`) and do not claim the rest is complete.
 - **An empty result** means nothing was found in this snapshot. Do not say that nothing exists.

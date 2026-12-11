@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -717,5 +718,58 @@ func TestAuditLogKeepsTheTextOfRefusedAndInvalidQueries(t *testing.T) {
 	// One JSON object a line, whatever the text held.
 	if lines := strings.Split(strings.TrimSpace(audit.String()), "\n"); len(lines) != 5 {
 		t.Errorf("%d lines for 5 calls", len(lines))
+	}
+}
+
+// With QueryText on, a query that ran keeps its SQL too, bounded and on one
+// line, so a reviewer can see what the agent asked; without it, only hashes.
+func TestAuditLogKeepsTheTextOfQueriesThatRanWhenAsked(t *testing.T) {
+	const sql = "SELECT count(*)\nFROM nodes"
+	audit := &lockedBuffer{}
+	cs := connect(t, Config{Audit: audit, AuditQueryText: true})
+	call[QueryOut](t, cs, "query", map[string]any{"sql": sql})
+	call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 3})
+	entries := readAudit(t, audit)
+	if len(entries) != 2 {
+		t.Fatalf("%d entries:\n%s", len(entries), audit.String())
+	}
+	if e := entries[0]; e.Outcome != OutcomeOK || e.QueryText != "SELECT count(*) FROM nodes" || e.QueryTextTruncated {
+		t.Errorf("a query that ran: %+v", e)
+	}
+	if e := entries[1]; e.QueryText != "" {
+		t.Errorf("a stored query has text: %+v", e)
+	}
+}
+
+// Every result carries the notice that its text is untrusted, outside the
+// cited answer, so a client that drops the server's instructions still shows it.
+func TestEveryResultCarriesTheDataNotice(t *testing.T) {
+	cs := connect(t, Config{})
+	inv, _ := call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 1})
+	blast, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC})
+	q, _ := call[QueryOut](t, cs, "query", map[string]any{"sql": "SELECT 1"})
+	info, _ := call[InfoOut](t, cs, "snapshot_info", nil)
+	for name, got := range map[string]string{"inventory": inv.DataNotice, "blast_radius": blast.DataNotice, "query": q.DataNotice, "snapshot_info": info.DataNotice} {
+		if got != DataNotice || !strings.Contains(got, "untrusted") {
+			t.Errorf("%s: data_notice %q", name, got)
+		}
+	}
+	// The notice is not in the cited answer: its hashes do not move with it.
+	raw, _ := json.Marshal(q.Answer)
+	if strings.Contains(string(raw), "untrusted") {
+		t.Errorf("the answer holds the notice: %s", raw)
+	}
+}
+
+// A snapshot older than MaxAge is not served, signed or not: a signature proves
+// who made it, not when. The estate was made in November 2026.
+func TestSnapshotOlderThanMaxAgeIsNotServed(t *testing.T) {
+	st, _ := mcp.NewInMemoryTransports()
+	if err := Serve(t.Context(), Config{Dir: copyEstate(t), MaxAge: time.Hour}, st); !errors.Is(err, ErrNotVerified) || !strings.Contains(err.Error(), "older than the --max-age") {
+		t.Errorf("served, or the wrong error: %v", err)
+	}
+	cs := connect(t, Config{Dir: copyEstate(t), MaxAge: 876000 * time.Hour})
+	if info, _ := call[InfoOut](t, cs, "snapshot_info", nil); info.SnapshotID == "" {
+		t.Error("a snapshot inside the limit was not served")
 	}
 }

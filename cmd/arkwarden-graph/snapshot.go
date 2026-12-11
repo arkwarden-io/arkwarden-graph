@@ -94,6 +94,16 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 	if problem := signatureProblem(sig, vf.required()); problem != "" {
 		res.Problems = append(res.Problems, problem)
 	}
+	if res.OK() {
+		var m struct {
+			CreatedAt string `json:"created_at"`
+		}
+		if json.Unmarshal(manifest, &m) == nil {
+			if problem := vf.ageProblem(m.CreatedAt); problem != "" {
+				res.Problems = append(res.Problems, problem)
+			}
+		}
+	}
 	switch {
 	case *asJSON:
 		writeJSON(stdout, struct {
@@ -102,22 +112,22 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 			Signature signing.Status `json:"signature"`
 		}{res.OK(), res, sig})
 	case res.OK():
-		fmt.Fprintf(stdout, "ok: %s\n  snapshot  %s\n", res.Dir, res.SnapshotID)
+		fmt.Fprintf(stdout, "ok: %s\n  snapshot  %s\n", printable(res.Dir), printable(res.SnapshotID))
 		if res.ParentID != "" {
-			fmt.Fprintf(stdout, "  parent    %s\n", res.ParentID)
+			fmt.Fprintf(stdout, "  parent    %s\n", printable(res.ParentID))
 		}
 		if res.Label != "" {
-			fmt.Fprintf(stdout, "  label     %s\n", res.Label)
+			fmt.Fprintf(stdout, "  label     %s\n", printable(res.Label))
 		}
 		for _, t := range res.Tables {
-			fmt.Fprintf(stdout, "  %-9s %d rows, sha256 %s\n", t.Name, t.Rows, t.SHA256)
+			fmt.Fprintf(stdout, "  %-9s %d rows, sha256 %s\n", printable(t.Name), t.Rows, printable(t.SHA256))
 		}
 		fmt.Fprintf(stdout, "  signature %s\n", printable(sig.String()))
 		if sig.State == signing.SignedUnverified {
 			fmt.Fprintln(stdout, "            not checked: give --key, or --certificate-identity and --certificate-oidc-issuer")
 		}
 	default:
-		fmt.Fprintf(stdout, "FAILED: %s does not verify\n", res.Dir)
+		fmt.Fprintf(stdout, "FAILED: %s does not verify\n", printable(res.Dir))
 		for _, p := range res.Problems {
 			fmt.Fprintf(stdout, "  - %s\n", printable(p))
 		}
@@ -162,6 +172,10 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 		return exitVerifyFailed
 	}
+	if err := snapshot.Comparable(a, b); err != nil {
+		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
+		return exitFailed
+	}
 	d := snapshot.DiffSnapshots(a, b)
 	if *asJSON {
 		writeJSON(stdout, d)
@@ -174,6 +188,9 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 func printDiff(w io.Writer, d snapshot.Diff, a, b *snapshot.Loaded) {
 	fmt.Fprintf(w, "from %s%s\n", short(d.From), labelOf(a.Manifest))
 	fmt.Fprintf(w, "to   %s%s\n", short(d.To), labelOf(b.Manifest))
+	for _, warning := range d.Warnings {
+		fmt.Fprintf(w, "warning: %s\n", warning)
+	}
 	if d.Summary.Empty() {
 		fmt.Fprintln(w, "no changes")
 		return
@@ -282,7 +299,7 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 	dropAddresses := fs.Bool("drop-addresses", false, "leave Terraform addresses, module paths and the Terraform names of resources and module calls out of the snapshot's nodes, to share it outside the team; node IDs of module calls, data sources and resources without an ID stay unkeyed hashes of state location and address unless --hash-ids is also used")
 	timeout := fs.Duration("timeout", defaultBuildTimeout, "the longest the build may take, reading states and inventories included; 0 sets no deadline. SIGINT and SIGTERM stop it too")
 	from := fs.String("from-json", "", "the JSON file of nodes, edges and sources to build from (test and development path)")
-	out := fs.String("out", filepath.Join(".arkwarden-graph", "snapshots"), "the folder to write the snapshot folder into")
+	out := fs.String("out", defaultOut, "the folder to write the snapshot folder into")
 	label := fs.String("label", "", "a name for the snapshot (overrides the file's)")
 	parent := fs.String("parent", "", "the id of the snapshot this one follows (overrides the file's)")
 	created := fs.String("created-at", "", "when the snapshot is written, as RFC 3339 (default: the file's, else now)")
@@ -371,8 +388,29 @@ func runBuild(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
 		return exitFailed
 	}
+	if *out == defaultOut {
+		if err := keepOutOfGit(filepath.Dir(defaultOut)); err != nil {
+			fmt.Fprintf(stderr, "arkwarden-graph snapshot build: %v\n", err)
+			return exitFailed
+		}
+	}
 	fmt.Fprintf(stdout, "%s\nsnapshot %s\n", dir, s.Manifest.SnapshotID)
 	return code
+}
+
+// defaultOut is where `snapshot build` writes without --out: a folder in the
+// working directory, which may be the root of someone's repository.
+var defaultOut = filepath.Join(".arkwarden-graph", "snapshots")
+
+// keepOutOfGit puts a .gitignore that ignores everything in dir, unless dir has
+// one: a snapshot holds account IDs, ARNs, addresses and tags, and must not be
+// committed by a `git add -A` of the repository it was built in.
+func keepOutOfGit(dir string) error {
+	file := filepath.Join(dir, ".gitignore")
+	if _, err := os.Stat(file); err == nil {
+		return nil
+	}
+	return os.WriteFile(file, []byte("# A snapshot holds account IDs, ARNs, addresses and tags: keep it out of the repository.\n*\n"), 0o644) //nolint:gosec // a text file meant to be read
 }
 
 // readEstate decodes the JSON file of rows.

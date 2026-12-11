@@ -207,8 +207,25 @@ jobs:
           pattern: bins-*
           merge-multiple: true
           path: bins
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Collect the licences of the linked code
+        run: |
+          go mod download
+          scripts/third-party-notices.sh THIRD_PARTY_NOTICES.txt
       - name: Make the archives and the checksums
         run: scripts/package-release.sh "$VERSION" bins dist
+      - name: Check every archive carries the third-party notices
+        run: |
+          for a in dist/*.tar.gz; do
+            tar -tzf "$a" | grep -q '/THIRD_PARTY_NOTICES.txt$' || { echo "$a has no THIRD_PARTY_NOTICES.txt"; exit 1; }
+          done
+          for a in dist/*.zip; do
+            unzip -Z1 "$a" | grep -q '^THIRD_PARTY_NOTICES.txt$' || { echo "$a has no THIRD_PARTY_NOTICES.txt"; exit 1; }
+          done
       - name: Check the checksums
         run: cd dist && sha256sum --check --strict "arkwarden-graph_${VERSION}_SHA256SUMS"
       - name: Upload the archives

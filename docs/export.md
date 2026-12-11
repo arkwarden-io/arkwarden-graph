@@ -9,7 +9,7 @@ arkwarden-graph export graph <snapshot-dir> --cloud aws     # needed if the snap
 arkwarden-diagram graph graph.json -o estate.svg                   # ArkWarden Diagram draws it
 ```
 
-The command verifies the snapshot first, as `snapshot verify` does, so a document never comes from a snapshot whose files do not match its manifest. It reads local files only. It prints the document and nothing else on standard output (with `-o`, one line naming the file, its nodes and its edges), and says on standard error what was left out.
+The command verifies the snapshot first, as `snapshot verify` does, so a document never comes from a snapshot whose files do not match its manifest. It takes the signature flags of `verify` (`--key`, `--certificate-identity` with `--certificate-oidc-issuer`, `--require-signature`: what you trust must have signed it) and `--max-age`, as `query` does ([signing.md](signing.md)). It reads local files only. It prints the document and nothing else on standard output (with `-o`, one line naming the file, its nodes and its edges), and says on standard error what was left out.
 
 ## What a snapshot becomes
 
@@ -54,7 +54,7 @@ The `principal` category comes from what the snapshot says of the node, not from
 | Google | `user:` is `user`, `group:` is `group`, `serviceAccount:` is `service_account`, `domain:` is `domain`, `allUsers` and `allAuthenticatedUsers` are `public`; a workload identity is `other` |
 | Azure | a user is `user`, a group is `group`, a service principal is `service_account`, any other principal is `other` |
 
-A principal node has no name, tag, account, condition or other attribute. The `id` of a `user`, a `group`, a `domain` or an `other` principal is or may be personal data (an email address, a domain, or a subject that a workload identity or a wildcard ARN such as `arn:aws:iam::1:user/alice*` names), so it is written only when the snapshot's ids are hashed; in a plain snapshot those nodes have no `id`. The `id` of the other categories is written as a resource's is: as the snapshot has it, and in a hashed snapshot only if it is a hash, or the export refuses. Principal nodes come after the resources, by category and id.
+A principal node has no name, tag, account, condition or other attribute. The `id` of a `user`, a `group`, a `domain` or an `other` principal is or may be personal data (an email address, a domain, or a subject that a workload identity or a wildcard ARN such as `arn:aws:iam::1:user/alice*` names), so it is written only when the snapshot's ids are hashed; in a plain snapshot those nodes have no `id`. The one exception is an AWS service principal (`lambda.amazonaws.com`: an `other` principal whose value is a service name under `amazonaws.com`, `amazonaws.com.cn`, `c2s.ic.gov` or `sc2s.sgov.gov`), which names no person and keeps its `id`, so that two services are not the same box. The `id` of the other categories is written as a resource's is: as the snapshot has it, and in a hashed snapshot only if it is a hash, or the export refuses. Principal nodes come after the resources, by category and id.
 
 ## Redaction
 

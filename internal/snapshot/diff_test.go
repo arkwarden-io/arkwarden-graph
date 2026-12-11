@@ -6,6 +6,7 @@ package snapshot
 import (
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -138,5 +139,78 @@ func TestDiffReversedSwapsAddedAndRemoved(t *testing.T) {
 	}
 	if len(fwd.Nodes.Added)+len(rev.Nodes.Removed) != 0 {
 		t.Error("a pure removal also reports an addition")
+	}
+}
+
+// loadRedacted is the estate built under other redaction settings.
+func loadRedacted(t *testing.T, red Redaction, change func(*Tables)) *Loaded {
+	t.Helper()
+	in := estate()
+	if change != nil {
+		change(&in)
+	}
+	opts := estateOptions()
+	opts.Redaction = red
+	l, err := Load(mustWrite(t, mustBuild(t, in, opts), t.TempDir()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+// Snapshots built with other redaction do not share a node id, so a diff of
+// them says only that everything was removed and added: it is refused.
+func TestComparableRefusesOtherRedaction(t *testing.T) {
+	plain := loadRedacted(t, Redaction{HashAlgorithm: "none"}, nil)
+	hashed := loadRedacted(t, Redaction{HashAlgorithm: "hmac-sha256", IDsHashed: true}, nil)
+	dropped := loadRedacted(t, Redaction{HashAlgorithm: "none", AddressesDropped: true}, nil)
+
+	if err := Comparable(plain, plain); err != nil {
+		t.Errorf("a snapshot and itself: %v", err)
+	}
+	if err := Comparable(plain, hashed); err == nil || !strings.Contains(err.Error(), "ids_hashed") {
+		t.Errorf("plain and hashed: %v", err)
+	}
+	if err := Comparable(hashed, plain); err == nil {
+		t.Error("hashed and plain: no refusal")
+	}
+	if err := Comparable(plain, dropped); err == nil || !strings.Contains(err.Error(), "addresses_dropped") {
+		t.Errorf("plain and one without addresses: %v", err)
+	}
+}
+
+// What cannot be told from the manifests is said in a warning: tags that were
+// dropped in one and kept in the other show as changed, and two hashed
+// snapshots with no node in common were most likely hashed with different keys.
+func TestDiffWarnsWhenTheComparisonIsDoubtful(t *testing.T) {
+	red := Redaction{HashAlgorithm: "none", TagKeysDropped: []string{"password"}}
+	a := loadRedacted(t, red, nil)
+	if d := DiffSnapshots(a, a); len(d.Warnings) != 0 {
+		t.Errorf("a snapshot and itself: %v", d.Warnings)
+	}
+	b := loadRedacted(t, Redaction{HashAlgorithm: "none", TagKeysDropped: []string{"password", "team"}}, nil)
+	if d := DiffSnapshots(a, b); len(d.Warnings) != 1 || !strings.Contains(d.Warnings[0], "tag keys") {
+		t.Errorf("other tag keys dropped: %v", d.Warnings)
+	}
+
+	hashedRed := Redaction{HashAlgorithm: "hmac-sha256", IDsHashed: true}
+	h1 := loadRedacted(t, hashedRed, nil)
+	h2 := loadRedacted(t, hashedRed, func(tb *Tables) {
+		// Another key: every node has another id.
+		ids := map[string]string{}
+		for i := range tb.Nodes {
+			ids[tb.Nodes[i].NodeID] = sha256Hex([]byte("k2-" + tb.Nodes[i].NodeID))
+			tb.Nodes[i].NodeID = ids[tb.Nodes[i].NodeID]
+		}
+		for i := range tb.Edges {
+			tb.Edges[i].FromID, tb.Edges[i].ToID = ids[tb.Edges[i].FromID], ids[tb.Edges[i].ToID]
+			tb.Edges[i].EdgeID = ""
+		}
+	})
+	if d := DiffSnapshots(h1, h2); len(d.Warnings) != 1 || !strings.Contains(d.Warnings[0], "key") {
+		t.Errorf("two hashed snapshots that share no node: %v", d.Warnings)
+	}
+	if d := DiffSnapshots(h1, h1); len(d.Warnings) != 0 {
+		t.Errorf("a hashed snapshot and itself: %v", d.Warnings)
 	}
 }

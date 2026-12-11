@@ -40,6 +40,7 @@ const (
 	typeServicePrincipal  = "service_principal"
 	typeAnyPrincipal      = "any_principal"
 	typeWildcardPrincipal = "wildcard_principal"
+	typeFederatedProvider = "federated_provider"
 )
 
 var accountID = regexp.MustCompile(`^[0-9]{12}$`)
@@ -52,9 +53,9 @@ type principalRef struct {
 // trustState counts what the trust policies held that no edge could be made
 // of, for the manifest's limits.
 type trustState struct {
-	roles, unreadable, skipped, rejected int
-	arns                                 map[string]string // role and user ARNs of the snapshot, to node IDs
-	own                                  map[string]bool   // accounts of the resources and accounts the snapshot holds
+	roles, unreadable, skipped, rejected, federated int
+	arns                                            map[string]string // role and user ARNs of the snapshot, to node IDs
+	own                                             map[string]bool   // accounts of the resources and accounts the snapshot holds
 }
 
 // addTrust adds a can_assume edge, from each principal an aws_iam_role's trust
@@ -145,8 +146,15 @@ func (b *builder) roleTrust(s *docState, role string, stmts []tfstate.TrustState
 	for _, st := range stmts {
 		denied = denied || strings.EqualFold(st.Effect, "deny")
 	}
+	// The edges of the role, by where they start: where two statements give the
+	// same edge, the stronger confidence wins and, among equals, the claim
+	// that has no condition or Deny in it.
+	type claim struct{ basis, conf string }
+	var order []string
+	claims := map[string]claim{}
 	for _, st := range stmts {
-		if !strings.EqualFold(st.Effect, "allow") || !st.Assumes {
+		federated := st.AssumesWithWebIdentity || st.AssumesWithSAML
+		if !strings.EqualFold(st.Effect, "allow") || !st.Assumes && !federated {
 			continue
 		}
 		principals := st.Principals
@@ -155,7 +163,20 @@ func (b *builder) roleTrust(s *docState, role string, stmts []tfstate.TrustState
 			principals = []tfstate.TrustPrincipal{{Type: "*", Value: "*"}}
 		}
 		for _, p := range principals {
-			ref, outcome := b.principal(s, p, account)
+			var (
+				ref     principalRef
+				outcome int
+			)
+			switch {
+			case p.Type == "Federated" && federated && !st.NotPrincipal:
+				ref, outcome = b.federatedPrincipal(s, p)
+			case !st.Assumes:
+				// A principal of another kind under a statement that only
+				// lets a federated provider in: not a grant.
+				continue
+			default:
+				ref, outcome = b.principal(s, p, account)
+			}
 			if outcome != principalEdge {
 				if outcome == principalRejected {
 					b.trust.rejected++
@@ -166,16 +187,34 @@ func (b *builder) roleTrust(s *docState, role string, stmts []tfstate.TrustState
 			}
 			basis, conf := ref.basis, ref.conf
 			switch {
-			case basis == BasisTrustWildcard:
 			case st.Conditional:
+				// Also for a wildcard: an org-restricted trust must not read as an open one.
 				basis, conf = BasisTrustCondition, snapshot.Inferred
+			case basis == BasisTrustWildcard:
 			case denied:
 				basis, conf = BasisTrustDeny, snapshot.Inferred
 			}
-			b.addEdge(snapshot.EdgeCanAssume, basis, conf, ref.id, role, s.source)
+			old, seen := claims[ref.id]
+			switch {
+			case !seen:
+				order = append(order, ref.id)
+			case rank(old.conf) > rank(conf):
+				continue
+			case rank(old.conf) == rank(conf) && (!qualified(old.basis) || qualified(basis)):
+				continue
+			}
+			claims[ref.id] = claim{basis, conf}
 		}
 	}
+	for _, id := range order {
+		c := claims[id]
+		b.addEdge(snapshot.EdgeCanAssume, c.basis, c.conf, id, role, s.source)
+	}
 }
+
+// qualified says a trust edge rests on a statement with a Condition or a Deny
+// beside it, which are not evaluated, so it claims less than one without.
+func qualified(basis string) bool { return basis == BasisTrustCondition || basis == BasisTrustDeny }
 
 // What principal makes of a principal of a trust policy.
 const (
@@ -265,6 +304,28 @@ func (b *builder) principal(s *docState, p tfstate.TrustPrincipal, roleAccount s
 	return principalRef{}, principalSkipped
 }
 
+// federatedProvider is the shape of the provider a federated principal names:
+// an OIDC or SAML provider of an account, or the domain of a web identity
+// provider (cognito-identity.amazonaws.com, accounts.google.com). A value of
+// any other shape is not written.
+var federatedProvider = regexp.MustCompile(`^(arn:aws[a-z-]*:iam::[0-9]{12}:(oidc|saml)-provider/[A-Za-z0-9+=,.@_/:-]{1,512}|[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)+)$`)
+
+// federatedPrincipal makes the placeholder of a federated provider. Which of
+// its identities may assume the role is said by conditions (the repository, the
+// audience, the subject) that are not read, so the edge is inferred: it says the
+// provider's tokens may be exchanged for the role, not whose.
+func (b *builder) federatedPrincipal(s *docState, p tfstate.TrustPrincipal) (principalRef, int) {
+	if len(p.Value) > maxPrincipalLen || !federatedProvider.MatchString(p.Value) {
+		return principalRef{}, principalRejected
+	}
+	acct := ""
+	if strings.HasPrefix(p.Value, "arn:") {
+		acct = strings.SplitN(p.Value, ":", 6)[4]
+	}
+	b.trust.federated++
+	return principalRef{b.placeholder(s, acct, typeFederatedProvider, "", p.Value), BasisTrustPolicy, snapshot.Inferred}, principalEdge
+}
+
 // shown is the account of a principal, as its node says it. The accounts of the
 // estate are readable in a hashed snapshot, as for every node; another account,
 // one a policy names as a partner or a vendor, is hashed with the key, so that
@@ -321,7 +382,10 @@ func (b *builder) trustLimits() []string {
 		s = append(s, fmt.Sprintf("%d principals of trust policies are not of the form their type has (a service that is not a service name, a string that is not \"*\") and are not kept.", t.rejected))
 	}
 	if t.skipped > 0 {
-		s = append(s, fmt.Sprintf("%d principals of trust policies (federated providers, canonical users, sessions, unique IDs of deleted principals and ARNs of other services) are not turned into edges.", t.skipped))
+		s = append(s, fmt.Sprintf("%d principals of trust policies (federated providers of a statement that allows neither web identity nor SAML sign-in, canonical users, sessions, unique IDs of deleted principals and ARNs of other services) are not turned into edges.", t.skipped))
+	}
+	if t.federated > 0 {
+		s = append(s, fmt.Sprintf("%d federated providers (OIDC and SAML) may assume roles by web identity or SAML sign-in: each is an inferred can_assume edge from a placeholder of the provider, and the conditions that say which of its identities may (the repository, the audience, the subject) are not read.", t.federated))
 	}
 	return s
 }

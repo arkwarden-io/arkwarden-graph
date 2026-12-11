@@ -4,8 +4,10 @@
 package snapshot
 
 import (
+	"fmt"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // Diff is what changed going from one snapshot to another: the nodes and edges
@@ -18,6 +20,10 @@ type Diff struct {
 	Nodes   NodeDiff   `json:"nodes"`
 	Edges   EdgeDiff   `json:"edges"`
 	Summary DiffCounts `json:"summary"`
+	// Warnings say why the comparison may mislead: what the two manifests
+	// say was hidden differently, or that two hashed snapshots share no node
+	// (hashed with different keys). Empty when nothing is doubtful.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // NodeDiff holds the node changes.
@@ -132,6 +138,55 @@ func changedEdgeFields(a, b Edge) []string {
 	return f
 }
 
+// Comparable says whether two snapshots can be compared node by node. A node
+// is joined on its id, and ids are written differently when the ids were hashed
+// or the addresses dropped in one and not the other, so a diff of them would
+// report every node removed and added. It is an error, naming what differs.
+func Comparable(a, b *Loaded) error {
+	ra, rb := a.Manifest.Redaction, b.Manifest.Redaction
+	var diff []string
+	if ra.IDsHashed != rb.IDsHashed {
+		diff = append(diff, fmt.Sprintf("ids_hashed is %v in one and %v in the other", ra.IDsHashed, rb.IDsHashed))
+	}
+	if ra.AddressesDropped != rb.AddressesDropped {
+		diff = append(diff, fmt.Sprintf("addresses_dropped is %v in one and %v in the other", ra.AddressesDropped, rb.AddressesDropped))
+	}
+	if ra.HashAlgorithm != rb.HashAlgorithm {
+		diff = append(diff, fmt.Sprintf("hash_algorithm is %q in one and %q in the other", ra.HashAlgorithm, rb.HashAlgorithm))
+	}
+	if len(diff) > 0 {
+		return fmt.Errorf("these snapshots hid their ids differently (%s), so no node of one is the node of the other and a diff would only say that everything changed; build both with the same --hash-ids and --drop-addresses", strings.Join(diff, "; "))
+	}
+	return nil
+}
+
+// warnings lists what the manifests say could make a diff mislead, for two
+// snapshots that are Comparable.
+func warnings(a, b *Loaded) []string {
+	var w []string
+	ra, rb := a.Manifest.Redaction, b.Manifest.Redaction
+	if ra.AllTagsDropped != rb.AllTagsDropped || !slices.Equal(sortedCopy(ra.TagKeysDropped), sortedCopy(rb.TagKeysDropped)) {
+		w = append(w, "the two snapshots dropped different tag keys, so tags show as changed where only the dropped keys differ")
+	}
+	if ra.IDsHashed && rb.IDsHashed && len(a.Tables.Nodes) > 0 && len(b.Tables.Nodes) > 0 {
+		in := make(map[string]struct{}, len(a.Tables.Nodes))
+		for _, n := range a.Tables.Nodes {
+			in[n.NodeID] = struct{}{}
+		}
+		shared := false
+		for _, n := range b.Tables.Nodes {
+			if _, ok := in[n.NodeID]; ok {
+				shared = true
+				break
+			}
+		}
+		if !shared {
+			w = append(w, "the two snapshots are hashed and share no node: they were probably hashed with different keys, and the diff only says that everything changed")
+		}
+	}
+	return w
+}
+
 // DiffSnapshots compares two verified snapshots: a merge join of the nodes on
 // node_id and of the edges on (from_id, to_id, kind). Every list is sorted.
 func DiffSnapshots(a, b *Loaded) Diff {
@@ -141,6 +196,7 @@ func DiffSnapshots(a, b *Loaded) Diff {
 		Nodes: NodeDiff{Added: []NodeRef{}, Removed: []NodeRef{}, Changed: []NodeChange{}},
 		Edges: EdgeDiff{Added: []EdgeRef{}, Removed: []EdgeRef{}, Changed: []EdgeChange{}},
 	}
+	d.Warnings = warnings(a, b)
 
 	an, bn := sortedNodes(a.Tables.Nodes), sortedNodes(b.Tables.Nodes)
 	mergeJoin(len(an), len(bn),

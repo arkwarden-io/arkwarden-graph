@@ -76,6 +76,10 @@ type Config struct {
 	// The server only appends to it, and a call whose line cannot be
 	// written is refused: no answer goes out unrecorded.
 	Audit io.Writer
+	// AuditQueryText also keeps the SQL of a query that ran in the audit log
+	// (bounded, on one line), so that what an agent asked can be reviewed.
+	// Off, only a refused or an invalid call keeps its SQL.
+	AuditQueryText bool
 	// MaxBytes is the approximate most bytes of a result; zero is 256 KiB,
 	// a size an agent can read.
 	MaxBytes int64
@@ -93,6 +97,10 @@ type Config struct {
 	// that names something to trust implies it: a key that an unsigned
 	// snapshot passes would be no check.
 	RequireSignature bool
+	// MaxAge refuses a snapshot made longer ago than this, by the clock and
+	// the manifest's created_at; zero sets no limit. A signature proves who
+	// made a snapshot, not when.
+	MaxAge time.Duration
 }
 
 // DefaultMaxBytes is the result size cap of the tools: smaller than the
@@ -156,6 +164,9 @@ func newServer(ctx context.Context, cfg Config) (*server, error) {
 		return nil, fmt.Errorf("%w: %s: %s", ErrNotVerified, signing.File, sig.Problem)
 	case (cfg.RequireSignature || cfg.Signature.Configured()) && sig.State != signing.Verified:
 		return nil, fmt.Errorf("%w: no signature that verifies, and one is required", ErrNotVerified)
+	}
+	if problem := snapshot.AgeProblem(loaded.Manifest.CreatedAt, cfg.MaxAge, time.Now()); problem != "" {
+		return nil, fmt.Errorf("%w: %s", ErrNotVerified, problem)
 	}
 	eng := cfg.Engine
 	if eng == nil {

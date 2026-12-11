@@ -5,6 +5,8 @@ package main
 
 import (
 	"bytes"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -28,5 +30,26 @@ func TestRunRejectsAnUnknownCommand(t *testing.T) {
 	}
 	if stdout.Len() != 0 || !strings.Contains(stderr.String(), "unknown command") {
 		t.Errorf("stdout %q, stderr %q: want an error on stderr only", stdout.String(), stderr.String())
+	}
+}
+
+// Every flag a command takes is in the usage text, so `help` is enough to find
+// how to chain snapshots, fix a build time or bound a hung store.
+func TestUsageNamesEveryFlag(t *testing.T) {
+	flagLine := regexp.MustCompile(`(?m)^  -(\S+)`)
+	for _, cmd := range [][]string{
+		{"snapshot", "build"}, {"snapshot", "verify"}, {"snapshot", "sign"}, {"query"}, {"verify"},
+		{"diff"}, {"serve-mcp"}, {"export", "graph"},
+	} {
+		_, _, errs := exec(t, append(slices.Clone(cmd), "-h")...)
+		names := flagLine.FindAllStringSubmatch(errs, -1)
+		if len(names) == 0 {
+			t.Errorf("%v: no flags found in %q", cmd, errs)
+		}
+		for _, m := range names {
+			if !strings.Contains(usage, "-"+m[1]) {
+				t.Errorf("%s: the usage does not name the flag -%s", strings.Join(cmd, " "), m[1])
+			}
+		}
 	}
 }

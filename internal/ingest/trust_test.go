@@ -57,7 +57,14 @@ func trustReads(t *testing.T) []Read {
 		roleResource(t, "partner", policy(allow(`{"AWS":"arn:aws:iam::222222222222:role/partner"}`, ""))),
 		roleResource(t, "unknownrole", policy(allow(`{"AWS":"arn:aws:iam::111111111111:role/not-in-state"}`, ""))),
 		roleResource(t, "web", policy(`{"Effect":"Allow","Action":"sts:AssumeRoleWithWebIdentity","Principal":{"Federated":"arn:aws:iam::111111111111:oidc-provider/token.example.com"}}`)),
+		roleResource(t, "openorg", policy(allow(`{"AWS":"*"}`, `,"Condition":{"StringEquals":{"aws:PrincipalOrgID":"o-abc123"}}`))),
+		roleResource(t, "openmixed", policy(allow(`{"AWS":"*"}`, `,"Condition":{"StringEquals":{"aws:PrincipalOrgID":"o-abc123"}}`), allow(`"*"`, ""))),
+		roleResource(t, "openmixedrev", policy(allow(`"*"`, ""), allow(`{"AWS":"*"}`, `,"Condition":{"StringEquals":{"aws:PrincipalOrgID":"o-abc123"}}`))),
 		roleResource(t, "federated", policy(allow(`{"Federated":"arn:aws:iam::111111111111:saml-provider/idp"}`, ""))),
+		roleResource(t, "gha", policy(`{"Effect":"Allow","Action":"sts:AssumeRoleWithWebIdentity","Principal":{"Federated":"arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com"}`+plantedCondition+`}`)),
+		roleResource(t, "sso", policy(`{"Effect":"Allow","Action":["sts:AssumeRoleWithSAML","sts:TagSession"],"Principal":{"Federated":"arn:aws:iam::444444444444:saml-provider/Okta"}}`)),
+		roleResource(t, "cognito", policy(`{"Effect":"Allow","Action":"sts:AssumeRoleWithWebIdentity","Principal":{"Federated":"cognito-identity.amazonaws.com"}}`)),
+		roleResource(t, "badfed", policy(`{"Effect":"Allow","Action":"sts:AssumeRoleWithWebIdentity","Principal":{"Federated":"not a provider"}}`)),
 		roleResource(t, "broken", "{not json"),
 	}
 	state := `{"version":4,"serial":1,"lineage":"l","terraform_version":"1.9.0","outputs":{},"resources":[` + strings.Join(roles, ",") + `]}`
@@ -133,6 +140,16 @@ func TestCanAssumeFromTrustPolicies(t *testing.T) {
 			t.Errorf("%s: %+v from %+v", name, e, from)
 		}
 	}
+	// A wildcard that has a condition is not an open one: its basis says so.
+	if e, from := one("openorg"); from.InventoryType != "any_principal" || e.Confidence != snapshot.Inferred || e.Basis != BasisTrustCondition {
+		t.Errorf("conditional wildcard: %+v from %+v", e, from)
+	}
+	// Given both, the one without a condition wins, whichever comes first.
+	for _, name := range []string{"openmixed", "openmixedrev"} {
+		if e, _ := one(name); e.Basis != BasisTrustWildcard {
+			t.Errorf("%s: %+v", name, e)
+		}
+	}
 	// A condition is not evaluated: the edge stays, inferred.
 	if e, from := one("cond"); from.NodeID != ci || e.Confidence != snapshot.Inferred || e.Basis != BasisTrustCondition {
 		t.Errorf("condition: %+v", e)
@@ -154,14 +171,30 @@ func TestCanAssumeFromTrustPolicies(t *testing.T) {
 	if e, from := one("unknownrole"); from.Kind != snapshot.KindExternal || e.Confidence != snapshot.Computed {
 		t.Errorf("unknown role: %+v from %+v", e, from)
 	}
-	// Federated principals and web-identity-only statements make no edge, and an
-	// unreadable policy neither; the manifest says so.
-	for _, name := range []string{"web", "federated", "broken"} {
+	// A federated provider (OIDC or SAML) that a statement lets assume the
+	// role with sts:AssumeRoleWithWebIdentity or sts:AssumeRoleWithSAML is a
+	// placeholder of the provider, inferred: who of the provider may is in
+	// conditions that are not evaluated.
+	for name, want := range map[string]struct{ native, basis string }{
+		"web":     {"arn:aws:iam::111111111111:oidc-provider/token.example.com", BasisTrustPolicy},
+		"gha":     {"arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com", BasisTrustCondition},
+		"sso":     {"arn:aws:iam::444444444444:saml-provider/Okta", BasisTrustPolicy},
+		"cognito": {"cognito-identity.amazonaws.com", BasisTrustPolicy},
+	} {
+		e, from := one(name)
+		if from.Kind != snapshot.KindExternal || from.InventoryType != typeFederatedProvider || from.NativeID != want.native ||
+			e.Confidence != snapshot.Inferred || e.Basis != want.basis {
+			t.Errorf("%s: %+v from %+v", name, e, from)
+		}
+	}
+	// A federated principal under sts:AssumeRole alone, a provider that is not
+	// named as one, and an unreadable policy make no edge; the manifest says so.
+	for _, name := range []string{"federated", "badfed", "broken"} {
 		if es := canAssume(t, tb, name); len(es) != 0 {
 			t.Errorf("%s: %+v", name, es)
 		}
 	}
-	for _, want := range []string{"can_assume edges come only from the trust policies", "1 roles have a trust policy that could not be read", "1 principals of trust policies"} {
+	for _, want := range []string{"can_assume edges come only from the trust policies", "1 roles have a trust policy that could not be read", "1 principals of trust policies", "4 federated providers"} {
 		if !strings.Contains(res.Limits, want) {
 			t.Errorf("limits lack %q: %s", want, res.Limits)
 		}
@@ -202,7 +235,7 @@ func TestCanAssumeHashedAndDropped(t *testing.T) {
 			}
 			raw, _ := json.Marshal(res)
 			text := string(raw)
-			for _, planted := range []string{"PLANTED", "ExternalId", "2012-10-17", "sts:AssumeRole", "MultiFactor", "oidc-provider", "saml-provider", "not json"} {
+			for _, planted := range []string{"PLANTED", "ExternalId", "2012-10-17", "sts:AssumeRole", "MultiFactor", "not json"} {
 				if strings.Contains(text, planted) {
 					t.Errorf("the rows hold %q", planted)
 				}
@@ -211,7 +244,7 @@ func TestCanAssumeHashedAndDropped(t *testing.T) {
 				t.Errorf("%d can_assume edges, want %d", got, want)
 			}
 			hashed := c.key != nil
-			for _, hidden := range []string{partner, "ec2.amazonaws.com", "not-in-state"} {
+			for _, hidden := range []string{partner, "ec2.amazonaws.com", "not-in-state", "token.actions.githubusercontent.com", "saml-provider/Okta", "cognito-identity"} {
 				if hashed == strings.Contains(text, hidden) {
 					t.Errorf("hashed=%v but %q is in the rows: %v", hashed, hidden, strings.Contains(text, hidden))
 				}

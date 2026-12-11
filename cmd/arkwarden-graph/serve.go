@@ -32,6 +32,7 @@ func runServeMCP(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("serve-mcp", stderr)
 	tools := fs.String("tools", "", "the tools to enable, comma-separated: "+strings.Join(mcpserver.ToolNames, ", ")+" (default: all)")
 	auditLog := fs.String("audit-log", "", "append one JSON line for each tool call to this file (default: standard error)")
+	auditQueries := fs.Bool("audit-log-queries", false, "also keep the SQL of the queries that ran in the audit log (bounded, on one line), so that what an agent asked can be reviewed; without it the log holds only hashes for them")
 	memory := fs.String("memory", "512MB", "the engine's memory limit")
 	vf := addVerifyFlags(fs)
 	dirs, ok := parse(fs, args, 1, 1, stderr)
@@ -48,7 +49,7 @@ func runServeMCP(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph serve-mcp: %v\n", err)
 		return exitUsage
 	}
-	cfg := mcpserver.Config{Dir: dirs[0], MemoryLimit: *memory, Tools: enabled, Audit: stderr, Version: version.Version, Signature: v, RequireSignature: vf.required()}
+	cfg := mcpserver.Config{Dir: dirs[0], MemoryLimit: *memory, Tools: enabled, Audit: stderr, AuditQueryText: *auditQueries, Version: version.Version, Signature: v, RequireSignature: vf.required(), MaxAge: *vf.maxAge}
 	if *auditLog != "" {
 		// Append-only: the log is never truncated, and others cannot read it.
 		f, err := os.OpenFile(*auditLog, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)

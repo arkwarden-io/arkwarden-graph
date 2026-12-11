@@ -34,6 +34,7 @@ An allow-list means anything not named is refused until someone reviews it. The 
 | any other table, a qualified table, or a file used as a table | `information_schema.tables`, `memory.main.nodes`, `'/etc/passwd'` |
 | any other table function | `read_csv`, `read_parquet`, `read_json`, `read_text`, `glob`, `range`, `duckdb_settings` |
 | any function not on the list | `getenv`, `current_setting`, `read_text` (file system, environment, settings), `now`, `random`, `uuid` (clock, randomness), the list functions that take lambdas, anything with a schema or catalog in front |
+| the clock keywords | `current_timestamp`, `current_date`, `current_time`, `localtime`, `localtimestamp`: they change between runs, so a cited answer could not be reproduced |
 | lambdas, parameters and sampling | `x -> x + 1`, `$1`, `?`, `USING SAMPLE`: an answer has to be the same each time |
 
 A refusal says what was refused and why, and the command exits 1 (a bad flag is 2):

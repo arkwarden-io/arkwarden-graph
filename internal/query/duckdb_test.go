@@ -267,10 +267,12 @@ func TestRowCap(t *testing.T) {
 		if r.RowCount != HardMaxRows || !r.Truncated {
 			t.Errorf("%s: hard cap: %d rows, truncated %t", mode, r.RowCount, r.Truncated)
 		}
-		// A cross join of a billion rows costs no more than the cap.
+		// A cross join of a billion rows costs no more than the cap: the bound
+		// is far above what it takes, so only a query that ran to the end fails
+		// it, not a loaded runner.
 		start := time.Now()
 		r = query(t, s, "SELECT a.node_id FROM nodes a, nodes b, nodes c, nodes d", Caps{MaxRows: 10})
-		if r.RowCount != 10 || !r.Truncated || time.Since(start) > 3*time.Second {
+		if r.RowCount != 10 || !r.Truncated || time.Since(start) > slowRunner {
 			t.Errorf("%s: cross join: %d rows, truncated %t, %v", mode, r.RowCount, r.Truncated, time.Since(start))
 		}
 	}
@@ -295,6 +297,12 @@ func TestByteAndColumnCaps(t *testing.T) {
 	}
 }
 
+// slowRunner is how long a test lets a query that should have been stopped run
+// before it says the stop did not work. The queries it bounds would take
+// minutes if nothing stopped them, so it is far above what a stopped one takes
+// even on a loaded runner with the race detector on.
+const slowRunner = 30 * time.Second
+
 func TestTimeoutAndCancel(t *testing.T) {
 	dir, _, _ := graph(t, 3000)
 	s := open(t, dir, ModeTables)
@@ -302,13 +310,13 @@ func TestTimeoutAndCancel(t *testing.T) {
 
 	start := time.Now()
 	_, err := s.Query(context.Background(), slow, Caps{Timeout: 300 * time.Millisecond})
-	if !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > 3*time.Second {
+	if !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > slowRunner {
 		t.Errorf("timeout: %v after %v", err, time.Since(start))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start = time.Now()
-	if _, err = s.Query(ctx, slow, Caps{Timeout: time.Minute}); err == nil || time.Since(start) > 3*time.Second {
+	if _, err = s.Query(ctx, slow, Caps{Timeout: time.Minute}); err == nil || time.Since(start) > slowRunner {
 		t.Errorf("cancel: %v after %v", err, time.Since(start))
 	}
 	// The session is still good.

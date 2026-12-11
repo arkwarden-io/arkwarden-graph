@@ -534,3 +534,56 @@ func TestMultiWordCredentialIDIsNotKept(t *testing.T) {
 		t.Errorf("a bearer token id was kept: %q", n.NativeID)
 	}
 }
+
+// The same type and ID in two states is two resources when nothing in the ID
+// says where it is: an IAM policy attachment has no ARN, and the same module
+// applied in two accounts writes the same ID in both.
+func TestSameIDWithNoAccountInTwoStatesIsTwoNodes(t *testing.T) {
+	const state = `{"version":4,"serial":1,"lineage":"l","terraform_version":"1.9.0","outputs":{},"resources":[
+	 {"mode":"managed","type":"aws_iam_role_policy","name":"p","provider":"provider[\"registry.terraform.io/hashicorp/aws\"]",
+	  "instances":[{"attributes":{"id":"deploy:inline"}}]},
+	 {"mode":"managed","type":"aws_s3_bucket","name":"shared","provider":"provider[\"registry.terraform.io/hashicorp/aws\"]",
+	  "instances":[{"attributes":{"id":"acme-shared","arn":"arn:aws:s3:::acme-shared"}}]}]}`
+	var reads []Read
+	for _, loc := range []string{"s3://b/a/terraform.tfstate", "s3://b/b/terraform.tfstate"} {
+		d, err := tfstate.Parse([]byte(state), loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reads = append(reads, Read{Location: loc, Docs: []tfstate.Document{d}})
+	}
+	res := build(t, reads)
+	if n := countNodes(res.Tables, "aws_iam_role_policy"); n != 2 {
+		t.Errorf("%d policy nodes, want 2: one for each state", n)
+	}
+	// Each is defined in its own state only.
+	for _, r := range reads {
+		n := nodeAt(t, res.Tables, r.Location, "aws_iam_role_policy.p")
+		root := snapshot.NodeID(snapshot.KindStateRoot, "", "", "", "", r.Location)
+		other := 0
+		for _, e := range res.Tables.Edges {
+			if e.Kind == snapshot.EdgeDefinedIn && e.FromID == n.NodeID && e.ToID != root {
+				other++
+			}
+		}
+		if other != 0 {
+			t.Errorf("%s: the policy is defined in %d other states", r.Location, other)
+		}
+	}
+	// A bucket's ARN names it for the whole of AWS: one node in both states.
+	if n := countNodes(res.Tables, "aws_s3_bucket"); n != 1 {
+		t.Errorf("%d bucket nodes, want 1", n)
+	}
+	if strings.Contains(res.Limits, "2 resources are held by more than one state") {
+		t.Errorf("the policy was counted as held by two states: %s", res.Limits)
+	}
+}
+
+// A state's source time is when it was read. The manifest says so, so an old
+// state is not taken for a fresh one by the oldest source time.
+func TestLimitsSayTheAgeOfAStateIsNotKnown(t *testing.T) {
+	res := build(t, fixtureReads(t))
+	if !strings.Contains(res.Limits, "The age of a Terraform state is not known") {
+		t.Errorf("limits: %s", res.Limits)
+	}
+}

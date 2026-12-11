@@ -18,6 +18,7 @@ on:
       - scripts/check-ldd.sh
       - scripts/package-release.sh
       - scripts/smoke-release.sh
+      - scripts/third-party-notices.sh
       - go.mod
       - go.sum
 

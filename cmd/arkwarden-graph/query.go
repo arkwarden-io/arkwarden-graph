@@ -94,6 +94,10 @@ func runQuery(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph query: %s\n", printable(problem))
 		return exitVerifyFailed
 	}
+	if problem := vf.ageProblem(loaded.Manifest.CreatedAt); problem != "" {
+		fmt.Fprintf(stderr, "arkwarden-graph query: %s\n", printable(problem))
+		return exitVerifyFailed
+	}
 	out, err := query.RunLoaded(ctx, query.New(), loaded, query.Options{Mode: query.ModeTables, MemoryLimit: *memory}, req)
 	if err != nil {
 		if errors.Is(err, query.ErrUnavailable) {

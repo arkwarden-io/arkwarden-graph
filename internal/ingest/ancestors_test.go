@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 func gcpParents(id string) []string   { return slices.Collect(gcpAncestors(id)) }
@@ -44,11 +43,9 @@ func TestHostileIDsAreCheapToWalk(t *testing.T) {
 	}
 	for name, h := range hostile {
 		t.Run(name, func(t *testing.T) {
-			start := time.Now()
+			// The allocation counts below prove the walk is linear; a wall-clock
+			// bound would only fail on a busy runner.
 			got := h.parts(h.id)
-			if d := time.Since(start); d > 200*time.Millisecond {
-				t.Errorf("took %s", d)
-			}
 			if !slices.Equal(got, h.want) {
 				t.Errorf("parents: %q, want %q", got, h.want)
 			}

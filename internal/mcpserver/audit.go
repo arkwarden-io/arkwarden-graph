@@ -158,7 +158,7 @@ func handle[In, Out any](s *server, tool string, logic func(context.Context, In)
 				e.Client = p.ClientInfo.Name
 			}
 		}
-		if qi, ok := any(in).(QueryIn); ok && qi.SQL != "" && (e.Outcome == OutcomeRefused || e.Outcome == OutcomeInvalid) {
+		if qi, ok := any(in).(QueryIn); ok && qi.SQL != "" && (e.Outcome == OutcomeRefused || e.Outcome == OutcomeInvalid || s.cfg.AuditQueryText) {
 			e.QueryText, e.QueryTextTruncated = auditText(qi.SQL)
 		}
 		if q != nil {

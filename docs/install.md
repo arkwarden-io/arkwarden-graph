@@ -1,6 +1,6 @@
 # Install
 
-Download an archive from the [releases page](https://github.com/arkwarden-io/arkwarden-graph/releases), check it, and put `arkwarden-graph` (`arkwarden-graph.exe` on Windows) on your path. There is no installer, and the command makes no network call of its own.
+Download an archive from the [releases page](https://github.com/arkwarden-io/arkwarden-graph/releases), check it, and put `arkwarden-graph` (`arkwarden-graph.exe` on Windows) on your path. There is no installer, and the command makes no network call of its own. Each archive holds the binary, `LICENSE`, `README.md`, the texts of this project's licences under `LICENSES/` and `THIRD_PARTY_NOTICES.txt`, the licence texts and notices of the Go standard library and of every module linked into the binary.
 
 ## Which archive
 

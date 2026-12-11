@@ -38,3 +38,11 @@ jobs:
           cache: false
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      # The release binaries link the cloud SDKs of the state stores, which the
+      # default build does not (test.yml checks it), so the scan above never reads them.
+      - name: govulncheck with the state stores
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 -tags s3,gcs,azblob,hcp ./...
+      - name: govulncheck of the pure-Go build with the state stores
+        env:
+          CGO_ENABLED: "0"
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 -tags noduckdb,s3,gcs,azblob,hcp ./...

@@ -82,7 +82,7 @@ func TestServeMCPOverStdio(t *testing.T) {
 		t.Errorf("the audit log also went to standard error: %s", stderr)
 	}
 	// The SQL of a query that ran is kept by default.
-	if !strings.Contains(string(raw), `"query_text":"SELECT count(*) AS n FROM nodes"`) {
+	if !strings.Contains(string(raw), `"query_text":"SELECT count_star() AS n FROM nodes"`) {
 		t.Errorf("the audit file does not keep the query: %s", raw)
 	}
 	if info, err := os.Stat(log); err != nil || info.Mode().Perm() != 0o600 {

@@ -142,8 +142,14 @@ func runVerify(args []string, stdout, stderr io.Writer) int {
 func runDiff(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("diff", stderr)
 	asJSON := fs.Bool("json", false, "print the result as JSON")
+	vf := addVerifyFlags(fs)
 	dirs, ok := parse(fs, args, 1, 2, stderr)
 	if !ok {
+		return exitUsage
+	}
+	v, err := vf.check()
+	if err != nil {
+		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 		return exitUsage
 	}
 	from, to := dirs[0], ""
@@ -162,14 +168,31 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		}
 		from, to = parent, dirs[0]
 	}
-	a, err := snapshot.Load(from)
-	if err != nil {
-		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
+	// Each snapshot is checked as query checks the one it reads: its files,
+	// then its signature over the manifest bytes Load hashed, then its age.
+	load := func(dir string) (*snapshot.Loaded, bool) {
+		l, err := snapshot.Load(dir)
+		if err != nil {
+			fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
+			return nil, false
+		}
+		for _, problem := range []string{
+			signatureProblem(signing.CheckBytes(dir, l.ManifestRaw, v), vf.required()),
+			vf.ageProblem(l.Manifest.CreatedAt),
+		} {
+			if problem != "" {
+				fmt.Fprintf(stderr, "arkwarden-graph diff: %s: %s\n", printable(dir), printable(problem))
+				return nil, false
+			}
+		}
+		return l, true
+	}
+	a, ok := load(from)
+	if !ok {
 		return exitVerifyFailed
 	}
-	b, err := snapshot.Load(to)
-	if err != nil {
-		fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
+	b, ok := load(to)
+	if !ok {
 		return exitVerifyFailed
 	}
 	if err := snapshot.Comparable(a, b); err != nil {

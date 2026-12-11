@@ -590,3 +590,24 @@ func TestHashedAzureIDsJoinInTheCaseTheyAreWritten(t *testing.T) {
 		t.Error("every resource joins whatever the case: the fixture does not test it")
 	}
 }
+
+// A hashed snapshot names the key it was hashed with by a fingerprint that
+// does not give the key away: the same for the same key, another for another
+// key, and none for a snapshot that is not hashed.
+func TestHashedManifestNamesTheKeyFingerprint(t *testing.T) {
+	a := buildHashed(t, testKey, fixtureReads(t), nil).Redaction.KeyFingerprint
+	b := buildHashed(t, slices.Clone(testKey), fixtureReads(t), nil).Redaction.KeyFingerprint
+	other := buildHashed(t, []byte("another-key-0123456789-abcdef"), fixtureReads(t), nil).Redaction.KeyFingerprint
+	if len(a) != 16 || strings.Trim(a, "0123456789abcdef") != "" || a != b {
+		t.Errorf("fingerprints %q and %q for the same key", a, b)
+	}
+	if other == a || other == "" {
+		t.Errorf("another key has the fingerprint %q", other)
+	}
+	if strings.Contains(a, hex.EncodeToString(testKey)[:8]) || strings.Contains(string(testKey), a) {
+		t.Errorf("the fingerprint %q gives the key away", a)
+	}
+	if plain := build(t, fixtureReads(t)).Redaction.KeyFingerprint; plain != "" {
+		t.Errorf("a plain snapshot has the fingerprint %q", plain)
+	}
+}

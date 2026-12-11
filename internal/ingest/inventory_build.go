@@ -873,7 +873,7 @@ func (b *builder) redaction(t snapshot.Tables) snapshot.Redaction {
 	}
 	red := snapshot.Redaction{HashAlgorithm: "none", TagKeysDropped: keys, AllTagsDropped: all, AddressesDropped: b.o.DropAddresses}
 	if b.key != nil {
-		red.HashAlgorithm, red.IDsHashed = HashAlgorithm, true
+		red.HashAlgorithm, red.IDsHashed, red.KeyFingerprint = HashAlgorithm, true, keyFingerprint(b.key)
 	}
 	return red
 }

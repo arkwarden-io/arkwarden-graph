@@ -178,9 +178,12 @@ func TestHashedSnapshotsVerifyAndDiff(t *testing.T) {
 	if code, out, errs := exec(t, "diff", "--json", plain, first); code == 0 || strings.Contains(out, "nodes_added") || !strings.Contains(errs, "ids_hashed") {
 		t.Errorf("diff of a plain and a hashed snapshot: %d %s%s", code, out, errs)
 	}
-	// Two hashed with another key share no node either, and say so.
-	_, other, _, _ := buildState(t, "--hash-ids", "--hash-key-file", writeKey(t, hashKey+"-other"), "--state", "net.tfstate", "--state", "app.tfstate")
-	if code, out, errs := exec(t, "diff", first, other); code != 0 || !strings.Contains(out, "warning: ") || !strings.Contains(out, "different keys") {
+	// Two hashed with another key share no node either: their manifests name
+	// different key fingerprints, so the diff is refused, and neither key is
+	// printed.
+	otherKey := hashKey + "-other"
+	_, other, _, _ := buildState(t, "--hash-ids", "--hash-key-file", writeKey(t, otherKey), "--state", "net.tfstate", "--state", "app.tfstate")
+	if code, out, errs := exec(t, "diff", first, other); code != exitFailed || out != "" || !strings.Contains(errs, "different keys") || !strings.Contains(errs, "key_fingerprint") || strings.Contains(errs, hashKey) {
 		t.Errorf("diff of two keys: %d %s%s", code, out, errs)
 	}
 }

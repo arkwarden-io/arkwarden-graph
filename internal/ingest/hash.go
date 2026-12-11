@@ -4,6 +4,8 @@
 package ingest
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
 	"sort"
@@ -27,6 +29,16 @@ const withheld = "could not be read; the cause is not kept because the snapshot 
 // Withheld is withheld for the command, which prints it in place of the cause
 // of a failure in a hashed build.
 const Withheld = withheld
+
+// keyFingerprint names the key a snapshot is hashed with, for the manifest:
+// the first 16 hex digits of the HMAC-SHA256, under the key, of a fixed label.
+// It is the same for the same key, so two snapshots with different ones were
+// hashed with different keys, and it does not give the key away.
+func keyFingerprint(key []byte) string {
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte("arkwarden-graph/snapshot/key-fingerprint"))
+	return hex.EncodeToString(m.Sum(nil))[:16]
+}
 
 // rawID is the ID and ARN a state gave a resource, as it wrote them.
 type rawID struct{ id, arn string }

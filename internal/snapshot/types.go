@@ -190,6 +190,10 @@ type Redaction struct {
 	AddressesDropped bool     `json:"addresses_dropped"`
 	TagKeysDropped   []string `json:"tag_keys_dropped"`
 	AllTagsDropped   bool     `json:"all_tags_dropped"`
+	// KeyFingerprint names the key a hashed snapshot was hashed with, without
+	// giving it away: 16 hex digits of an HMAC under the key. Empty when the
+	// ids are not hashed, and in a manifest written before it was recorded.
+	KeyFingerprint string `json:"key_fingerprint,omitempty"`
 }
 
 // Coverage says what the snapshot covers and what could not be read.

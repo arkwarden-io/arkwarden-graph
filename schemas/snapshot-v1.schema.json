@@ -94,7 +94,8 @@
           "type": "array",
           "items": {"type": "string"}
         },
-        "all_tags_dropped": {"type": "boolean"}
+        "all_tags_dropped": {"type": "boolean"},
+        "key_fingerprint": {"description": "Names the key the ids were hashed with, without giving it away: the first 16 hex digits of the HMAC-SHA256, under the key, of a fixed label. Two snapshots with different fingerprints were hashed with different keys. Absent when the ids were not hashed, and in a manifest written before it was recorded.", "type": "string", "pattern": "^[0-9a-f]{16}$"}
       }
     },
     "coverage": {

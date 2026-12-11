@@ -1,0 +1,6 @@
+# The words this repository keeps out of its text, as keyed hashes: one
+# HMAC-SHA256 a line, in hex, under the key in the CHECK_NAMES_KEY secret.
+# scripts/check-names.sh reads this file; lines starting with # are comments.
+# Never write a word here, only its hash:
+#
+#   printf '%s\n' WORD | CHECK_NAMES_KEY=... go run ./scripts/namehash | cut -d' ' -f1

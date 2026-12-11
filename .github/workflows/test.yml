@@ -149,5 +149,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # The words are listed as hashes under this key, so the list cannot be
+      # checked against a dictionary. Without it the check fails here.
       - name: Check the names
+        env:
+          CHECK_NAMES_KEY: ${{ secrets.CHECK_NAMES_KEY }}
         run: scripts/check-names.sh

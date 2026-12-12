@@ -769,7 +769,7 @@ func (b *builder) inventoryLimits() []string {
 		s = append(s, fmt.Sprintf("%d inventory resources have an ID that looks like a credential and are left out.", b.credentialIDs))
 	}
 	if b.tagsDropped > 0 {
-		s = append(s, fmt.Sprintf("%d tags look like secrets, or were dropped by request, and are not kept.", b.tagsDropped))
+		s = append(s, fmt.Sprintf("%d tags look like secrets, are marked sensitive in their state, or were dropped by request, and are not kept.", b.tagsDropped))
 	}
 	if b.mislabelled > 0 {
 		what := "so they are read as not hashed"

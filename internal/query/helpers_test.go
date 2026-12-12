@@ -72,9 +72,9 @@ func graph(t testing.TB, n int) (dir string, edges [][2]string, ids []string) {
 	return dir, edges, ids
 }
 
-// bfs is the reference for blast and cone: the nodes reached from start in at
+// bfs is the reference for impact and cone: the nodes reached from start in at
 // most depth hops, with the fewest hops to each. forward follows an edge from
-// its from end to its to end (cone); otherwise backwards (blast).
+// its from end to its to end (cone); otherwise backwards (impact).
 func bfs(edges [][2]string, start string, depth int, forward bool) map[string]int {
 	next := map[string][]string{}
 	for _, e := range edges {

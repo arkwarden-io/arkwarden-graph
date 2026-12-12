@@ -4,7 +4,7 @@
 
 ```sh
 arkwarden-graph query <snapshot-dir> --sql "SELECT kind, count(*) AS n FROM nodes GROUP BY kind ORDER BY kind"
-arkwarden-graph query <snapshot-dir> --stored blast --param node=module.network --param depth=3
+arkwarden-graph query <snapshot-dir> --stored impact --param node=module.network --param depth=3
 arkwarden-graph query <snapshot-dir> --key cosign.pub --sql "..."   # only if the snapshot is signed by that key
 arkwarden-graph query --list                            # the stored queries and their parameters
 arkwarden-graph query <snapshot-dir> --sql "..." --json --answer-out answer.json
@@ -21,12 +21,12 @@ The tables are `nodes`, `edges`, `sources` and `snapshot` (one row from the mani
 
 Two table macros walk the edges. An edge runs from a thing to what it needs, so:
 
-- `blast(node_id, depth)` is what depends on a node, directly or through others: what breaks or changes if it does. It follows edges backwards.
+- `impact(node_id, depth)` is what depends on a node, directly or through others: what breaks or changes if it does. It follows edges backwards.
 - `cone(node_id, depth)` is what a node needs: its dependency cone. It follows edges forwards.
 
 Both return `(node_id, depth, edge_kind, confidence)`: the fewest hops to each node, the kind of the edge that reached it (null for the start) and the weakest confidence along the path (when several paths are as short, the strongest of them). They stop at the given depth or 50, whichever is less.
 
-They follow dependency edges only (`depends_on`, `contained_in`, `defined_in`, `reads_state_of`). `can_assume`, `can_read` and `can_write` are access, not dependency: a principal that can assume a role does not break if the role changes, and an anonymous or cross-account principal is not a dependent. Pass `true` as a third argument (`blast(id, depth, true)`), or `--param include_access=1` to the stored query, to walk those edges too; then `edge_kind` and `confidence` say which rows are access and how far to trust them. They are written as a recursive query over `UNION`, so a cycle or two paths to one node cost nothing extra. `unnest` may also be used as a table function, for the tags.
+They follow dependency edges only (`depends_on`, `contained_in`, `defined_in`, `reads_state_of`). `can_assume`, `can_read` and `can_write` are access, not dependency: a principal that can assume a role does not break if the role changes, and an anonymous or cross-account principal is not a dependent. Pass `true` as a third argument (`impact(id, depth, true)`), or `--param include_access=1` to the stored query, to walk those edges too; then `edge_kind` and `confidence` say which rows are access and how far to trust them. They are written as a recursive query over `UNION`, so a cycle or two paths to one node cost nothing extra. `unnest` may also be used as a table function, for the tags.
 
 ## The dialect
 
@@ -85,7 +85,7 @@ Rows are capped with `LIMIT cap + 1`: the extra row proves that more exist witho
 Named, versioned SQL files in `queries/`, compiled into the binary. The header says what each is:
 
 ```sql
--- name: blast
+-- name: impact
 -- version: 2
 -- description: What depends on a node ...
 -- param: node string required A node id, a Terraform address, an ARN or path, or a native id
@@ -93,7 +93,7 @@ Named, versioned SQL files in `queries/`, compiled into the binary. The header s
 -- param: include_access int[0..1] 0 1 to also follow can_assume, can_read and can_write edges
 ```
 
-A parameter is `string` or `int` (optionally `int[lo..hi]`), with a default, `required`, or `-` for an optional filter that defaults to empty. A string is written into the query as a quoted literal, an integer as a checked number; a value cannot add SQL. The rendered text goes through the same checker as any other. The stored queries are `blast` and `cone` (a node by id, Terraform address, ARN or path, or native id, a depth, and `include_access`: see [what the macros walk](#what-a-query-may-read)), `unmanaged` (resources in the inventory that no state holds), `summary` (nodes by kind and managed status) and `inventory` (the nodes in a fixed order, filtered by type, account, environment, module and address prefix, with an offset for paging: what the MCP `inventory` tool runs). `query --list` prints them with their parameters.
+A parameter is `string` or `int` (optionally `int[lo..hi]`), with a default, `required`, or `-` for an optional filter that defaults to empty. A string is written into the query as a quoted literal, an integer as a checked number; a value cannot add SQL. The rendered text goes through the same checker as any other. The stored queries are `impact` and `cone` (a node by id, Terraform address, ARN or path, or native id, a depth, and `include_access`: see [what the macros walk](#what-a-query-may-read)), `unmanaged` (resources in the inventory that no state holds), `summary` (nodes by kind and managed status) and `inventory` (the nodes in a fixed order, filtered by type, account, environment, module and address prefix, with an offset for paging: what the MCP `inventory` tool runs). `query --list` prints them with their parameters.
 
 ## The citation
 
@@ -103,7 +103,7 @@ Every answer is printed with, and `--json` returns, a record that matches [`sche
 {
   "query": "SELECT ...",
   "query_hash": "sha256:...",
-  "stored_query": "blast", "stored_query_version": 2, "stored_query_hash": "sha256:...",
+  "stored_query": "impact", "stored_query_version": 2, "stored_query_hash": "sha256:...",
   "parameters": {"node": "module.network", "depth": "3"},
   "snapshot_id": "ea76ef62542f268e...",
   "dialect": "arkwarden-graph/sql/v1",

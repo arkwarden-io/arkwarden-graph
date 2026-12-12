@@ -49,7 +49,7 @@ Stored queries first: `query --list` shows them.
 ```sh
 ./arkwarden-graph query "$SNAP" --stored summary
 ./arkwarden-graph query "$SNAP" --stored unmanaged           # in the inventory, in no state
-./arkwarden-graph query "$SNAP" --stored blast \
+./arkwarden-graph query "$SNAP" --stored impact \
   --param node=module.network.aws_vpc.main --param depth=2  # what depends on the VPC
 ```
 
@@ -63,7 +63,7 @@ Then SQL of your own, in the [read-only dialect](sql-dialect.md):
 Every answer cites its query, its snapshot, its caps and the age of its data. Keep the citation and check it later:
 
 ```sh
-./arkwarden-graph query "$SNAP" --stored blast --param node=module.network.aws_vpc.main --answer-out answer.json
+./arkwarden-graph query "$SNAP" --stored impact --param node=module.network.aws_vpc.main --answer-out answer.json
 ./arkwarden-graph verify --answer answer.json --snapshot "$SNAP"     # exit 0: reproduced
 ```
 
@@ -71,7 +71,7 @@ See [query.md](query.md) for the caps and the citation.
 
 ## 5. Give it to a coding agent
 
-`serve-mcp` serves one verified snapshot over the Model Context Protocol on standard input and output: `inventory`, `blast_radius`, a read-only `query` and `snapshot_info`.
+`serve-mcp` serves one verified snapshot over the Model Context Protocol on standard input and output: `inventory`, `change_impact`, a read-only `query` and `snapshot_info`.
 
 ```sh
 claude mcp add arkwarden-graph -- "$PWD/arkwarden-graph" serve-mcp "$PWD/$SNAP" --audit-log "$PWD/audit.jsonl"

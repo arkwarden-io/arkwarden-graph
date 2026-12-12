@@ -19,7 +19,7 @@ var estate = filepath.Join("..", "..", "internal", "snapshot", "testdata", "gold
 // DuckDB itself.
 func TestQueryWithoutTheEngine(t *testing.T) {
 	var out, errb bytes.Buffer
-	code := run([]string{"query", estate, "--stored", "blast", "--param", "node=module.network"}, &out, &errb)
+	code := run([]string{"query", estate, "--stored", "impact", "--param", "node=module.network"}, &out, &errb)
 	got := errb.String()
 	if code != 1 || out.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q", code, out.String())

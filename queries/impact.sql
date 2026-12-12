@@ -1,6 +1,6 @@
 -- Copyright 2026 Gabriel Ignat
 -- SPDX-License-Identifier: AGPL-3.0-only
--- name: blast
+-- name: impact
 -- version: 2
 -- description: What depends on a node, directly or through others: what breaks or changes if it does. An edge runs from a dependent to what it needs, so this follows the edges backwards. It follows dependency edges only; can_assume, can_read and can_write are access, not dependency, and are walked only with include_access=1. edge_kind is the kind of the edge that reached the node and confidence the weakest confidence along the path to it.
 -- param: node string required A node id, a Terraform address, an ARN or path, or a native id

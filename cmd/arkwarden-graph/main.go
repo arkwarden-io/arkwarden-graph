@@ -52,7 +52,7 @@ commands:
                                       apply to each (exit 4)
   serve-mcp <dir> [--tools LIST] [--audit-log FILE] [--no-audit-log-queries] [--memory SIZE]
                                       an MCP server on stdio over a verified snapshot:
-                                      inventory, blast_radius, query, snapshot_info
+                                      inventory, change_impact, query, snapshot_info
                                       (the signature flags of verify check its signature, and
                                       --max-age refuses an old snapshot)
   export graph [-o FILE | --output FILE] [--cloud NAME] <dir>

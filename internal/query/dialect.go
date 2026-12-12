@@ -13,7 +13,7 @@ import (
 
 // checkTree checks the output of DuckDB's json_serialize_sql against the
 // dialect: one statement, a SELECT or WITH ... SELECT, over the snapshot
-// tables and the blast and cone macros. For an accepted statement it says
+// tables and the impact and cone macros. For an accepted statement it says
 // whether its outermost query has an ORDER BY. It is an allow-list: a kind of
 // node, a class of expression, a function or a table that is not named below
 // is refused, so a DuckDB feature that appears later is refused until someone

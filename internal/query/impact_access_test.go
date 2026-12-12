@@ -84,9 +84,9 @@ func names(m map[string]map[string]any) []string {
 	return out
 }
 
-// Blast and cone follow dependencies only, unless the caller asks for access
+// Impact and cone follow dependencies only, unless the caller asks for access
 // edges, and say which kind of edge reached each node and how sure it is.
-func TestBlastAndConeSkipAccessEdgesByDefault(t *testing.T) {
+func TestImpactAndConeSkipAccessEdgesByDefault(t *testing.T) {
 	dir, id := accessGraph(t)
 	loaded, err := snapshot.Load(dir)
 	if err != nil {
@@ -102,32 +102,32 @@ func TestBlastAndConeSkipAccessEdgesByDefault(t *testing.T) {
 			}
 			return reached(t, out.Result)
 		}
-		got := ask("blast", map[string]string{"node": id["db"]})
+		got := ask("impact", map[string]string{"node": id["db"]})
 		if want := []string{"app", "db"}; !slices.Equal(names(got), want) {
-			t.Errorf("%s: blast of db by default reaches %v, want %v", mode, names(got), want)
+			t.Errorf("%s: impact of db by default reaches %v, want %v", mode, names(got), want)
 		}
 		if g := got["app"]; g["edge_kind"] != "depends_on" || g["confidence"] != "observed" {
 			t.Errorf("%s: app reached by %v %v", mode, g["edge_kind"], g["confidence"])
 		}
-		got = ask("blast", map[string]string{"node": id["db"], "include_access": "1"})
+		got = ask("impact", map[string]string{"node": id["db"], "include_access": "1"})
 		if want := []string{"app", "db", "other"}; !slices.Equal(names(got), want) {
-			t.Errorf("%s: blast of db with access reaches %v, want %v", mode, names(got), want)
+			t.Errorf("%s: impact of db with access reaches %v, want %v", mode, names(got), want)
 		}
 		if g := got["other"]; g["edge_kind"] != "can_read" || g["confidence"] != "inferred" {
 			t.Errorf("%s: other reached by %v %v", mode, g["edge_kind"], g["confidence"])
 		}
 		// anon reaches the role by can_assume; the role's dependent app is a
 		// dependency walk, so anon sits two hops from db only through access.
-		got = ask("blast", map[string]string{"node": id["role"], "include_access": "1"})
+		got = ask("impact", map[string]string{"node": id["role"], "include_access": "1"})
 		if g := got["anon"]; g["edge_kind"] != "can_assume" || g["confidence"] != "inferred" || g["depth"] != int64(1) {
 			t.Errorf("%s: anon reached by %v", mode, g)
 		}
-		if got = ask("blast", map[string]string{"node": id["role"]}); slices.Contains(names(got), "anon") {
-			t.Errorf("%s: blast of the role lists the anonymous principal by default: %v", mode, names(got))
+		if got = ask("impact", map[string]string{"node": id["role"]}); slices.Contains(names(got), "anon") {
+			t.Errorf("%s: impact of the role lists the anonymous principal by default: %v", mode, names(got))
 		}
 		// The confidence is the weakest along the path: app -> role is
 		// computed, so a node reached through it is at most computed.
-		if g := ask("blast", map[string]string{"node": id["role"]})["app"]; g["confidence"] != "computed" {
+		if g := ask("impact", map[string]string{"node": id["role"]})["app"]; g["confidence"] != "computed" {
 			t.Errorf("%s: app confidence %v", mode, g["confidence"])
 		}
 		// cone
@@ -144,12 +144,12 @@ func TestBlastAndConeSkipAccessEdgesByDefault(t *testing.T) {
 		count := func(q string) int {
 			return len(query(t, s, q, Caps{}).Rows)
 		}
-		if n := count("SELECT * FROM blast('" + id["role"] + "', 5)"); n != 2 {
-			t.Errorf("%s: blast macro by default: %d rows, want 2", mode, n)
+		if n := count("SELECT * FROM impact('" + id["role"] + "', 5)"); n != 2 {
+			t.Errorf("%s: impact macro by default: %d rows, want 2", mode, n)
 		}
-		r := query(t, s, "SELECT node_id, depth, edge_kind, confidence FROM blast('"+id["role"]+"', 5, true)", Caps{})
+		r := query(t, s, "SELECT node_id, depth, edge_kind, confidence FROM impact('"+id["role"]+"', 5, true)", Caps{})
 		if len(r.Rows) != 3 {
-			t.Errorf("%s: blast macro with access: %d rows, want 3", mode, len(r.Rows))
+			t.Errorf("%s: impact macro with access: %d rows, want 3", mode, len(r.Rows))
 		}
 		if n := count("SELECT * FROM cone('" + id["anon"] + "', 5, false)"); n != 1 {
 			t.Errorf("%s: cone macro, access off: %d rows, want 1", mode, n)
@@ -159,7 +159,7 @@ func TestBlastAndConeSkipAccessEdgesByDefault(t *testing.T) {
 
 // The stored files and the macros name the same access kinds as the code.
 func TestAccessKindsAreListedWhereTheWalkFilters(t *testing.T) {
-	for _, f := range []string{"blast.sql", "cone.sql"} {
+	for _, f := range []string{"impact.sql", "cone.sql"} {
 		raw, err := queries.FS.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

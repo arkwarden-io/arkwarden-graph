@@ -23,15 +23,15 @@ const Dialect = "arkwarden-graph/sql/v1"
 // row, from the manifest.
 var (
 	tableNames = []string{"nodes", "edges", "sources", "snapshot"}
-	// MacroNames are the table functions a query may call: blast(id, depth)
+	// MacroNames are the table functions a query may call: impact(id, depth)
 	// and cone(id, depth).
-	MacroNames = []string{"blast", "cone"}
+	MacroNames = []string{"impact", "cone"}
 )
 
 // AccessEdgeKinds are the edge kinds that say who may act on a node, not what
 // needs what: an inferred trust or an iam-lens result is not a dependency, so
-// blast, cone and their stored queries skip these unless a caller asks for
-// access edges. The stored files (queries/blast.sql and cone.sql) repeat the
+// impact, cone and their stored queries skip these unless a caller asks for
+// access edges. The stored files (queries/impact.sql and cone.sql) repeat the
 // list, and a test keeps them in step.
 var AccessEdgeKinds = []string{"can_assume", "can_read", "can_write"}
 

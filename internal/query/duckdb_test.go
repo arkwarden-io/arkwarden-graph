@@ -341,7 +341,7 @@ func TestMemoryLimit(t *testing.T) {
 	}
 }
 
-// blast and cone against a breadth-first search in Go over the same edges,
+// impact and cone against a breadth-first search in Go over the same edges,
 // on a graph with cycles, in both modes.
 func TestMacrosMatchBreadthFirstSearch(t *testing.T) {
 	dir, edges, ids := graph(t, 400)
@@ -352,7 +352,7 @@ func TestMacrosMatchBreadthFirstSearch(t *testing.T) {
 				for _, c := range []struct {
 					macro   string
 					forward bool
-				}{{"blast", false}, {"cone", true}} {
+				}{{"impact", false}, {"cone", true}} {
 					r := query(t, s, "SELECT node_id, depth FROM "+c.macro+"('"+start+"', "+itoa(depth)+")", Caps{})
 					got := map[string]int{}
 					for _, row := range r.Rows {
@@ -396,20 +396,20 @@ func TestStoredQueriesOnTheEstate(t *testing.T) {
 
 	// What breaks if the prod network module changes: its resources, and the
 	// instance that needs the subnet.
-	out := ask("blast", map[string]string{"node": "module.network", "depth": "10"})
+	out := ask("impact", map[string]string{"node": "module.network", "depth": "10"})
 	got := column(t, out.Result, "address")
 	for _, want := range []string{"module.network", "module.network.aws_vpc.main", "module.network.aws_subnet.private", "aws_instance.app"} {
 		if !slices.Contains(got, want) {
-			t.Errorf("blast of module.network lacks %s: %v", want, got)
+			t.Errorf("impact of module.network lacks %s: %v", want, got)
 		}
 	}
 	// Resolved by address, the prod and staging modules are one node each by
 	// address only if the address is unique: both have module.network, so
 	// both are targets and both environments appear.
 	if n := len(out.Result.Rows); n < 8 {
-		t.Errorf("blast of module.network: %d rows", n)
+		t.Errorf("impact of module.network: %d rows", n)
 	}
-	if out.Answer.StoredQuery != "blast" || out.Answer.StoredQueryVersion != 2 || out.Answer.Parameters["depth"] != "10" ||
+	if out.Answer.StoredQuery != "impact" || out.Answer.StoredQueryVersion != 2 || out.Answer.Parameters["depth"] != "10" ||
 		!strings.HasPrefix(out.Answer.StoredQueryHash, "sha256:") {
 		t.Errorf("the citation does not name the stored query: %+v", out.Answer)
 	}
@@ -455,7 +455,7 @@ func TestStoredQueryParametersCannotInjectSQL(t *testing.T) {
 	for _, v := range []string{
 		"x' OR '1'='1", "'; DROP TABLE nodes; --", "x') UNION SELECT * FROM read_csv('/etc/passwd') --", `\`, "a''b",
 	} {
-		out, err := Ask(context.Background(), s, loaded.Manifest, Request{Stored: "blast", Params: map[string]string{"node": v}})
+		out, err := Ask(context.Background(), s, loaded.Manifest, Request{Stored: "impact", Params: map[string]string{"node": v}})
 		if err != nil || len(out.Result.Rows) != 0 {
 			t.Errorf("node %q: %v, %v", v, out, err)
 		}
@@ -470,14 +470,14 @@ func TestStoredQueryParametersCannotInjectSQL(t *testing.T) {
 		{"node": "bad\x00value"},            // control character
 		{"node": strings.Repeat("x", 2000)}, // too long
 	} {
-		if _, err := Ask(context.Background(), s, loaded.Manifest, Request{Stored: "blast", Params: bad}); err == nil {
+		if _, err := Ask(context.Background(), s, loaded.Manifest, Request{Stored: "impact", Params: bad}); err == nil {
 			t.Errorf("parameters %v were accepted", bad)
 		}
 	}
 	if _, err := Ask(context.Background(), s, loaded.Manifest, Request{SQL: "SELECT 1", Params: map[string]string{"a": "b"}}); err == nil {
 		t.Error("parameters with plain SQL were accepted")
 	}
-	if _, err := Ask(context.Background(), s, loaded.Manifest, Request{Stored: "nothing"}); err == nil || !strings.Contains(err.Error(), "blast") {
+	if _, err := Ask(context.Background(), s, loaded.Manifest, Request{Stored: "nothing"}); err == nil || !strings.Contains(err.Error(), "impact") {
 		t.Errorf("an unknown stored query: %v", err)
 	}
 }
@@ -664,7 +664,7 @@ func FuzzQuery(f *testing.F) {
 	for _, e := range readCorpus(f) {
 		f.Add(e.SQL)
 	}
-	f.Add("SELECT * FROM blast((SELECT node_id FROM nodes LIMIT 1), 3)")
+	f.Add("SELECT * FROM impact((SELECT node_id FROM nodes LIMIT 1), 3)")
 	f.Add("SELECT * FROM nodes WHERE name = '" + strings.Repeat("a", 300) + "'")
 	f.Fuzz(func(t *testing.T, sql string) {
 		fuzzOnce.Do(func() {

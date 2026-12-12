@@ -53,9 +53,9 @@
 + WITH t AS (SELECT * FROM nodes) SELECT count(*) FROM t
 + WITH a AS (SELECT * FROM nodes), b AS (SELECT * FROM a WHERE kind = 'resource') SELECT * FROM b
 + WITH RECURSIVE r(id, d) AS (SELECT 'x', 0 UNION SELECT e.to_id, r.d + 1 FROM r JOIN edges e ON e.from_id = r.id WHERE r.d < 3) SELECT * FROM r
-+ SELECT * FROM blast('abc', 3)
++ SELECT * FROM impact('abc', 3)
 + SELECT * FROM cone('abc', 3)
-+ SELECT n.name FROM blast('abc', 3) b JOIN nodes n USING (node_id)
++ SELECT n.name FROM impact('abc', 3) b JOIN nodes n USING (node_id)
 + SELECT * FROM nodes n, LATERAL (SELECT count(*) FROM edges e WHERE e.from_id = n.node_id) AS c
 + select Count(*) FROM NODES
 + SELECT "name" FROM "nodes"
@@ -93,9 +93,9 @@
 - SELECT * FROM nodes USING SAMPLE 10
 - SELECT * FROM nodes TABLESAMPLE reservoir(5 ROWS)
 - SELECT * FROM nodes USING SAMPLE 10 PERCENT (system, 42)
-- SELECT * FROM main.blast('abc', 3)
-- SELECT * FROM memory.main.blast('abc', 3)
-- SELECT blast('abc', 3)
+- SELECT * FROM main.impact('abc', 3)
+- SELECT * FROM memory.main.impact('abc', 3)
+- SELECT impact('abc', 3)
 - SELECT current_setting('threads')
 - SELECT getenv('HOME')
 - SELECT read_text('/etc/passwd')
@@ -126,7 +126,7 @@
 - SELECT * FROM nodes WHERE name IN (SELECT column0 FROM read_csv('/etc/passwd'))
 - WITH x AS (SELECT * FROM read_csv('/etc/passwd')) SELECT * FROM x
 - SELECT * FROM nodes, LATERAL (SELECT * FROM read_csv('/etc/passwd')) AS c
-- SELECT * FROM blast('a', 1) b, read_csv('/etc/passwd') c
+- SELECT * FROM impact('a', 1) b, read_csv('/etc/passwd') c
 - SELECT * FROM nodes JOIN read_csv('/etc/passwd') ON true
 - SELECT * FROM (SELECT * FROM glob('/etc/*')) AS g
 - SELECT * FROM nodes UNION SELECT * FROM read_csv('/etc/passwd')
@@ -188,9 +188,9 @@
 - SELECT * FROM nodes WHERE
 
 # --- table function arguments, windows, CTE scope and the rest of the tree ---
-+ SELECT * FROM blast((SELECT 1), 1)
-+ SELECT * FROM blast(lower('a'), 1 + 1)
-+ SELECT * FROM blast('abc', max_depth := 3)
++ SELECT * FROM impact((SELECT 1), 1)
++ SELECT * FROM impact(lower('a'), 1 + 1)
++ SELECT * FROM impact('abc', max_depth := 3)
 + SELECT name, sum(1) OVER (PARTITION BY account ORDER BY name ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM nodes
 + SELECT name, count(*) FILTER (WHERE kind = 'resource') OVER (PARTITION BY account) FROM nodes
 + SELECT name, lead(name, 1, 'none') OVER w FROM nodes WINDOW w AS (ORDER BY name)
@@ -200,19 +200,19 @@
 + WITH a AS (SELECT 1 AS x), b AS (SELECT x FROM a) SELECT * FROM b
 + SELECT * FROM (WITH t AS (SELECT 1) SELECT * FROM t) AS s
 + SELECT * FROM nodes WHERE node_id IN (WITH t AS (SELECT from_id FROM edges) SELECT * FROM t)
-- SELECT * FROM blast((SELECT 1 FROM duckdb_settings()), 1)
-- SELECT * FROM blast((SELECT column0 FROM read_csv('/etc/passwd')), 1)
-- SELECT * FROM blast(getenv('HOME'), 1)
-- SELECT * FROM blast('abc', getenv('HOME'))
-- SELECT * FROM blast('abc', (SELECT count(*) FROM glob('/etc/*')))
-- SELECT * FROM blast('abc', max_depth := getenv('HOME'))
-- SELECT * FROM blast('abc', CASE WHEN true THEN getenv('HOME') ELSE 'x' END)
-- SELECT * FROM blast(blast_arg((SELECT 1 FROM duckdb_settings())), 1)
-- SELECT * FROM blast((SELECT 1 FROM blast((SELECT 1 FROM duckdb_settings()), 1)), 1)
+- SELECT * FROM impact((SELECT 1 FROM duckdb_settings()), 1)
+- SELECT * FROM impact((SELECT column0 FROM read_csv('/etc/passwd')), 1)
+- SELECT * FROM impact(getenv('HOME'), 1)
+- SELECT * FROM impact('abc', getenv('HOME'))
+- SELECT * FROM impact('abc', (SELECT count(*) FROM glob('/etc/*')))
+- SELECT * FROM impact('abc', max_depth := getenv('HOME'))
+- SELECT * FROM impact('abc', CASE WHEN true THEN getenv('HOME') ELSE 'x' END)
+- SELECT * FROM impact(impact_arg((SELECT 1 FROM duckdb_settings())), 1)
+- SELECT * FROM impact((SELECT 1 FROM impact((SELECT 1 FROM duckdb_settings()), 1)), 1)
 - SELECT * FROM cone((SELECT node_id FROM nodes WHERE name = getenv('HOME')), 2)
 - SELECT * FROM nodes, unnest((SELECT list(1) FROM duckdb_settings())) AS u(x)
 - SELECT unnest((SELECT list(name) FROM duckdb_tables()))
-- SELECT * FROM blast('abc', 3) WHERE node_id IN (SELECT 1 FROM duckdb_settings())
+- SELECT * FROM impact('abc', 3) WHERE node_id IN (SELECT 1 FROM duckdb_settings())
 - SELECT read_csv('/etc/passwd') OVER ()
 - SELECT main.row_number() OVER () FROM nodes
 - SELECT memory.main.row_number() OVER () FROM nodes

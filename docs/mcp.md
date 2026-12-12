@@ -3,7 +3,7 @@
 `arkwarden-graph serve-mcp` serves one snapshot to coding agents over the [Model Context Protocol](https://modelcontextprotocol.io), on standard input and output. The agent asks what a snapshot holds and what depends on what, and every answer carries its query, its snapshot and what the data cannot tell you.
 
 ```sh
-arkwarden-graph serve-mcp <snapshot-dir> [--tools inventory,blast_radius,query,snapshot_info] [--audit-log FILE] [--no-audit-log-queries] [--memory 512MB]
+arkwarden-graph serve-mcp <snapshot-dir> [--tools inventory,change_impact,query,snapshot_info] [--audit-log FILE] [--no-audit-log-queries] [--memory 512MB]
                           [--key PUBKEY | --certificate-identity ID --certificate-oidc-issuer ISSUER] [--trusted-root FILE] [--require-signature]
 ```
 
@@ -26,17 +26,17 @@ All four are annotated read-only, idempotent, not destructive and closed-world. 
 | Tool | Inputs | Result |
 | --- | --- | --- |
 | `inventory` | `type` (Terraform or inventory type), `account`, `environment`, `module` (that path and the modules in it), `address_prefix`, `limit` (1 to 1000, default 100), `offset` | A page of nodes in a fixed order, and `next_offset` when more follow. It runs the stored query `inventory` |
-| `blast_radius` | `target` (a node id, Terraform address, ARN or path, or cloud id), `max_depth` (1 to 10, default 5), `limit` (1 to 1000, default 200), `include_access` (default false) | `status`: `resolved`, `ambiguous` or `not_found`; the `targets`; the `dependents` with their depth, the `edge_kind` that reached each and its `confidence` (the weakest along the path); counts by type and by account; the depth reached. It follows dependency edges (`depends_on`, `contained_in`, `defined_in`, `reads_state_of`) only: `include_access` also follows `can_assume`, `can_read` and `can_write`, which say who may reach a node, are mostly inferred, and do not mean it breaks if the target does. It runs the stored query `blast`. A target that matches several nodes (the same address in two accounts) returns them as candidates with no dependents: call again with a node id |
+| `change_impact` | `target` (a node id, Terraform address, ARN or path, or cloud id), `max_depth` (1 to 10, default 5), `limit` (1 to 1000, default 200), `include_access` (default false) | `status`: `resolved`, `ambiguous` or `not_found`; the `targets`; the `dependents` with their depth, the `edge_kind` that reached each and its `confidence` (the weakest along the path); counts by type and by account; the depth reached. It follows dependency edges (`depends_on`, `contained_in`, `defined_in`, `reads_state_of`) only: `include_access` also follows `can_assume`, `can_read` and `can_write`, which say who may reach a node, are mostly inferred, and do not mean it breaks if the target does. It runs the stored query `impact`. A target that matches several nodes (the same address in two accounts) returns them as candidates with no dependents: call again with a node id |
 | `query` | `sql`, or `stored` and `params`; `limit` (1 to 1000, default 100) | The rows of one read-only query, under the same dialect check and caps as `arkwarden-graph query` |
 | `snapshot_info` | none | The snapshot's id, label, parent, age, status, signature status, tables, sources, coverage, failed sources, redaction and limits; the stored queries and their parameters; the caps and the tools that are on |
 
-The citation of `blast_radius` shows a row cap one above `limit`: the target's own row is counted. A bad argument (a limit out of range, an empty target, a query the dialect refuses) is an error result with the reason, so the agent can correct it. The result is capped at 256 KiB of JSON and the time at 10 seconds; a cap that cuts a result says so in `answer.truncated` and `answer.truncated_by`.
+The citation of `change_impact` shows a row cap one above `limit`: the target's own row is counted. A bad argument (a limit out of range, an empty target, a query the dialect refuses) is an error result with the reason, so the agent can correct it. The result is capped at 256 KiB of JSON and the time at 10 seconds; a cap that cuts a result says so in `answer.truncated` and `answer.truncated_by`.
 
 `snapshot_info` reports the signature as `signature`: `status` is `unsigned` (no `manifest.sig.json`), `signed_unverified` (there is a bundle and the server was started with nothing to check it with) or `verified` (it checked against the `--key` or identity the server was started with; `mode` is `key` or `keyless` and `signer` names the key's SHA-256 or the certificate's identity and issuer). The status is read once, at start-up. A verified signature says who signed the manifest, not that the snapshot is complete: read `status` and `limits` too.
 
 ## Which tools are on
 
-`--tools` takes a comma-separated subset: `--tools inventory,blast_radius` leaves out `query` and `snapshot_info`, so the agent cannot write SQL of its own. The default is all four. A tool that is off is not listed and cannot be called. An unknown name is a usage error (exit 2).
+`--tools` takes a comma-separated subset: `--tools inventory,change_impact` leaves out `query` and `snapshot_info`, so the agent cannot write SQL of its own. The default is all four. A tool that is off is not listed and cannot be called. An unknown name is a usage error (exit 2).
 
 ## The audit log
 
@@ -112,7 +112,7 @@ or in `.mcp.json` at the project root:
 }
 ```
 
-Add `"--tools", "inventory,blast_radius"` to the arguments to keep the agent to the two fixed questions. If `arkwarden-graph` is not on the client's `PATH`, give the full path to the binary as `command`.
+Add `"--tools", "inventory,change_impact"` to the arguments to keep the agent to the two fixed questions. If `arkwarden-graph` is not on the client's `PATH`, give the full path to the binary as `command`.
 
 ## For the agent
 

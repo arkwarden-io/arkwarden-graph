@@ -4,3 +4,6 @@
 # Never write a word here, only its hash:
 #
 #   printf '%s\n' WORD | CHECK_NAMES_KEY=... go run ./scripts/namehash | cut -d' ' -f1
+e4c5a022407424389360ba68f14abf9ffbf42ac3b4efd62b4e205ae618edf788
+96c0da46d33068bbb4d9c6dbe47ca378ab215dec6aea41ea610866fcf61861ef
+b091806df8ce2a0e114b1c1045ff5542af7126a717d71b23ca6b593576517fd7

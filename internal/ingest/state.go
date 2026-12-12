@@ -24,6 +24,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -455,6 +456,16 @@ func (b *builder) instanceNode(s *docState, in tfstate.Instance) snapshot.Node {
 	var tags map[string]string
 	if in.Mode != "data" {
 		raw := in.Tags
+		if len(in.SensitiveTagKeys) > 0 {
+			// The tags the state itself marks sensitive go first, whatever
+			// their key and value look like. SensitiveTagKeys lists only keys
+			// that Tags has, so each is one tag dropped.
+			raw = maps.Clone(raw)
+			for _, k := range in.SensitiveTagKeys {
+				delete(raw, k)
+			}
+			b.tagsDropped += len(in.SensitiveTagKeys)
+		}
 		if b.o.DropAddresses {
 			// Before the filter, which may hash a tag that holds the name.
 			raw = b.dropAddressTags(raw, in.Address, in.Module, in.Name)

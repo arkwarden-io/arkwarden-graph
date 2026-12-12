@@ -180,3 +180,50 @@ func TestPlantedSecretsInStateTagsNeverReachAnOutputFile(t *testing.T) {
 		}
 	}
 }
+
+// TestStateTagsMarkedSensitiveNeverReachAnOutputFile builds a snapshot of the
+// state whose instances mark tags sensitive in sensitive_attributes. Neither
+// the keys nor the values of the marked tags may be in any file the command
+// writes or on the output of the commands that read the snapshot; the tags
+// that are not marked must be there.
+func TestStateTagsMarkedSensitiveNeverReachAnOutputFile(t *testing.T) {
+	state := filepath.Join("..", "..", "internal", "ingest", "testdata", "states", "sensitive-tags.tfstate")
+	out := t.TempDir()
+	code, stdout, stderr := exec(t, "snapshot", "build", "--out", out, "--created-at", "2026-11-25T12:00:00Z", "--state", state)
+	if code != 0 {
+		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
+	}
+	snap := strings.SplitN(stdout, "\n", 2)[0]
+	outputs := map[string]string{"stdout": stdout, "stderr": stderr}
+	_ = filepath.WalkDir(out, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			b, _ := os.ReadFile(p)
+			outputs[filepath.Base(p)] = string(b)
+		}
+		return nil
+	})
+	for _, args := range [][]string{{"verify", snap}, {"export", "graph", snap}} {
+		_, o, e := exec(t, args...)
+		outputs[strings.Join(args[:2], " ")+" stdout"] = o
+		outputs[strings.Join(args[:2], " ")+" stderr"] = e
+	}
+	for file, content := range outputs {
+		for _, secret := range []string{"plantedref", "wholeref", "labelref", "PLANTED-"} {
+			if strings.Contains(content, secret) {
+				t.Errorf("%s holds %q", file, secret)
+			}
+		}
+	}
+
+	kept := map[string]string{}
+	for _, n := range loadSnapshot(t, snap).Tables.Nodes {
+		for k, v := range n.Tags {
+			kept[k+"="+v] = n.Address
+		}
+	}
+	for _, tag := range []string{"env=dev", "team=platform", "team=data", "team=net"} {
+		if _, ok := kept[tag]; !ok {
+			t.Errorf("tag %s is not kept: %v", tag, kept)
+		}
+	}
+}

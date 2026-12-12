@@ -196,7 +196,7 @@ func checkLeakyTags(t *testing.T, res Result) {
 	if kept != 1 {
 		t.Errorf("%d nodes keep the unrelated tag, want 1", kept)
 	}
-	if !strings.Contains(res.Limits, "4 tags look like secrets, or were dropped by request") {
+	if !strings.Contains(res.Limits, "4 tags look like secrets, are marked sensitive in their state, or were dropped by request") {
 		t.Errorf("limits do not count the tags that gave an address away: %s", res.Limits)
 	}
 	for _, k := range res.Redaction.TagKeysDropped {

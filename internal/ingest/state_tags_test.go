@@ -444,3 +444,49 @@ func TestInventoryDropsApplyToJoinedStateTags(t *testing.T) {
 		t.Errorf("tags %v, redaction %+v", web(res), res.Redaction)
 	}
 }
+
+// TestStateTagsMarkedSensitiveAreDropped builds the fixture whose instances
+// mark tags sensitive in sensitive_attributes: one key of tags_all, the whole
+// of tags_all, one label, and an attribute that is not a tag. The marked tags
+// are dropped and counted, whatever their key and value look like, and
+// neither their keys nor their values are in the result; the others are kept.
+func TestStateTagsMarkedSensitiveAreDropped(t *testing.T) {
+	const root = "s3://acme-tfstate/prod/sensitive-tags.tfstate"
+	d := parseFixture(t, "sensitive-tags.tfstate", root)
+	planted := []string{"plantedref", "wholeref", "labelref", "PLANTED-"}
+
+	// Without the marks the planted tags pass the key/value filter, so it is
+	// the marks that drop them below.
+	unmarked := d
+	unmarked.Instances = slices.Clone(d.Instances)
+	for i := range unmarked.Instances {
+		unmarked.Instances[i].SensitiveTagKeys = nil
+	}
+	if got := nodeAt(t, build(t, []Read{{Location: root, Docs: []tfstate.Document{unmarked}}}).Tables, root, "aws_s3_bucket.keyed").Tags; got["plantedref"] == "" {
+		t.Fatalf("the unmarked tag does not pass the filter: %v", got)
+	}
+
+	res := build(t, []Read{{Location: root, Docs: []tfstate.Document{d}}})
+	for address, want := range map[string]map[string]string{
+		"aws_s3_bucket.keyed":            {"env": "dev", "team": "platform"},
+		"aws_sqs_queue.whole":            nil,
+		"google_storage_bucket.labelled": {"team": "data"},
+		"aws_vpc.plain":                  {"team": "net"},
+	} {
+		if got := nodeAt(t, res.Tables, root, address).Tags; !maps.Equal(got, want) {
+			t.Errorf("%s: tags %v, want %v", address, got, want)
+		}
+	}
+	if !strings.Contains(res.Limits, "4 tags look like secrets, are marked sensitive in their state") {
+		t.Errorf("limits: %s", res.Limits)
+	}
+	if len(res.Redaction.TagKeysDropped) != 0 || res.Redaction.AllTagsDropped {
+		t.Errorf("redaction: %+v", res.Redaction)
+	}
+	raw, _ := json.Marshal(res)
+	for _, secret := range planted {
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("the planted %q is in the result", secret)
+		}
+	}
+}

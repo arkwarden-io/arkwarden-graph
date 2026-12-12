@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/ingest"
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
@@ -52,7 +53,12 @@ func TestBuildFromState(t *testing.T) {
 	for _, s := range l.Tables.Sources {
 		sources[s.Location] = s
 	}
-	if s := sources["net.tfstate"]; s.Backend != "local" || s.Serial == nil || *s.Serial != 17 || s.CollectedAt != "2026-11-25T12:00:00Z" {
+	// A local state's time is its file's modification time, not --created-at.
+	info, err := os.Stat("net.tfstate")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := sources["net.tfstate"]; s.Backend != "local" || s.Serial == nil || *s.Serial != 17 || s.CollectedAt != info.ModTime().UTC().Format(time.RFC3339) {
 		t.Errorf("net source: %+v", s)
 	}
 	// A local state is found by the path a terraform_remote_state names, and

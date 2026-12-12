@@ -196,7 +196,7 @@ func (s *server) instructions() string {
 	m := s.manifest
 	age := ""
 	if m.SourcesSummary.OldestCollectedAt != "" {
-		age = ", its oldest source read at " + m.SourcesSummary.OldestCollectedAt
+		age = ", its oldest source dated " + m.SourcesSummary.OldestCollectedAt
 	}
 	return fmt.Sprintf(`ArkWarden Graph answers questions about one infrastructure snapshot: Terraform state joined to a live inventory. It reads a local snapshot (%s, status %s%s, signature: %s) and cannot change the cloud, the state or any file.
 

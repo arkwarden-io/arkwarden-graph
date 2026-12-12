@@ -5,7 +5,7 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
-	github.com/arkwarden-io/arkwarden-import v0.1.2-0.20261212083817-1608634b3637
+	github.com/arkwarden-io/arkwarden-import v0.1.3-0.20261212123142-2f0d47542d51
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/parquet-go/parquet-go v0.33.0

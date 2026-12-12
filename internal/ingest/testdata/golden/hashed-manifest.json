@@ -1,7 +1,7 @@
 {
   "format": "arkwarden-graph/snapshot/v1",
   "format_minor": 3,
-  "snapshot_id": "9e20949454e7258aeade1a87e6418c65fdc85ffffef10a84f56b101a05ecf9f9",
+  "snapshot_id": "3b61a7efa09ba1106da53019b722250a4bb0a4db04f87e81cf4eedb5bff2ae2f",
   "parent_id": "",
   "label": "fixture",
   "created_at": "2026-11-25T12:00:00Z",
@@ -49,7 +49,8 @@
     "tag_keys_dropped": [
       "db_password"
     ],
-    "all_tags_dropped": false
+    "all_tags_dropped": false,
+    "key_fingerprint": "b5b4df5c83087464"
   },
   "coverage": {
     "clouds": [

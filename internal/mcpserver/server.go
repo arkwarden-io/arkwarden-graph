@@ -76,10 +76,11 @@ type Config struct {
 	// The server only appends to it, and a call whose line cannot be
 	// written is refused: no answer goes out unrecorded.
 	Audit io.Writer
-	// AuditQueryText also keeps the SQL of a query that ran in the audit log
-	// (bounded, on one line), so that what an agent asked can be reviewed.
-	// Off, only a refused or an invalid call keeps its SQL.
-	AuditQueryText bool
+	// NoAuditQueryText keeps the SQL of a query that ran out of the audit
+	// log. By default the log keeps its canonical SQL (bounded, on one line),
+	// so that what an agent asked can be reviewed. A refused or an invalid
+	// call keeps the SQL it sent either way.
+	NoAuditQueryText bool
 	// MaxBytes is the approximate most bytes of a result; zero is 256 KiB,
 	// a size an agent can read.
 	MaxBytes int64

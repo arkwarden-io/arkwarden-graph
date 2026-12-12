@@ -291,6 +291,10 @@ type stateIndex struct {
 	hByID, hPath map[string][]string
 	// byType lists the nodes a state manages by cloud and Terraform type.
 	byType map[string][]string
+	// rootAccount is the account of each state in each cloud, by its root and
+	// cloud: the one account its resources of the cloud name, or "" where they
+	// name none or several.
+	rootAccount map[string]string
 }
 
 func indexKey(cloud, typ, v string) string { return cloud + "|" + typ + "|" + v }
@@ -299,10 +303,18 @@ func (b *builder) indexState() stateIndex {
 	idx := stateIndex{
 		byID: map[string][]string{}, byPath: map[string][]string{},
 		hByID: map[string][]string{}, hPath: map[string][]string{}, byType: map[string][]string{},
+		rootAccount: map[string]string{},
 	}
+	several := map[string]bool{}
 	for _, n := range b.nodes {
 		if n.Kind != snapshot.KindResource || n.ManagedStatus != snapshot.Managed || n.Address == "" {
 			continue
+		}
+		if n.Account != "" {
+			if a, ok := idx.rootAccount[n.Root+"|"+n.Cloud]; ok && a != n.Account {
+				several[n.Root+"|"+n.Cloud] = true
+			}
+			idx.rootAccount[n.Root+"|"+n.Cloud] = n.Account
 		}
 		tk := n.Cloud + "|" + n.TFType
 		idx.byType[tk] = append(idx.byType[tk], n.NodeID)
@@ -333,6 +345,9 @@ func (b *builder) indexState() stateIndex {
 		}
 		b.stateManaged = append(b.stateManaged, n.NodeID)
 	}
+	for k := range several {
+		idx.rootAccount[k] = ""
+	}
 	sort.Strings(b.stateManaged)
 	return idx
 }
@@ -348,19 +363,26 @@ func appendOnce(s []string, v string) []string {
 // type and the same ID, or the same ARN or resource path, in an account and a
 // region that do not contradict each other. A resource of an inventory that
 // hashed its IDs is matched by hash, which needs the key of the build.
-func (b *builder) match(idx stateIndex, r *invResource) []string {
+// accountless reports a node with the ID that was passed over because neither
+// it nor its state names an account, while r names one.
+func (b *builder) match(idx stateIndex, r *invResource) (found []string, accountless bool) {
 	byID, byPath := idx.byID, idx.byPath
 	if r.hashed {
 		if b.key == nil {
-			return nil
+			return nil, false
 		}
 		byID, byPath = idx.hByID, idx.hPath
 	}
-	var found []string
 	add := func(ids []string) {
 		for _, id := range ids {
-			if n := b.nodes[id]; compatible(n, r) && !slices.Contains(found, id) {
-				found = append(found, id)
+			n := b.nodes[id]
+			switch {
+			case idx.compatible(n, r):
+				if !slices.Contains(found, id) {
+					found = append(found, id)
+				}
+			case idx.accountOf(n) == "" && r.Account != "":
+				accountless = true
 			}
 		}
 	}
@@ -369,13 +391,28 @@ func (b *builder) match(idx stateIndex, r *invResource) []string {
 		add(byPath[indexKey(r.Cloud, r.tfType, r.sc.path)])
 	}
 	sort.Strings(found)
-	return found
+	return found, accountless
 }
 
-// compatible says the account and region of a node and a resource do not
-// disagree: either may lack them.
-func compatible(n snapshot.Node, r *invResource) bool {
-	return (n.Account == "" || r.Account == "" || n.Account == r.Account) &&
+// accountOf is the account of a state's node: its own, or else that of its
+// state (see rootAccount). A resource whose identifiers name no account (an
+// IAM policy attachment) is in the account its state manages.
+func (idx stateIndex) accountOf(n snapshot.Node) string {
+	if n.Account != "" {
+		return n.Account
+	}
+	return idx.rootAccount[n.Root+"|"+n.Cloud]
+}
+
+// compatible says the account and region of a node and a resource agree. A
+// resource that names an account agrees only with a node in that account, the
+// node's being its state's where it names none (see accountOf): a node whose
+// account is not known is the same ID in every account an inventory lists it
+// in, and only one of them, so it agrees with none of them. A resource that
+// names no account is matched by its ID alone. Either may lack a region: an
+// inventory lists a type and ID once in an account, whatever the region.
+func (idx stateIndex) compatible(n snapshot.Node, r *invResource) bool {
+	return (r.Account == "" || idx.accountOf(n) == r.Account) &&
 		(n.Region == "" || r.Region == "" || n.Region == r.Region)
 }
 
@@ -384,7 +421,7 @@ func compatible(n snapshot.Node, r *invResource) bool {
 // been hashed with another key.
 func (b *builder) expectedInState(idx stateIndex, r *invResource) bool {
 	for _, id := range idx.byType[r.Cloud+"|"+r.tfType] {
-		if compatible(b.nodes[id], r) {
+		if idx.compatible(b.nodes[id], r) {
 			return true
 		}
 	}
@@ -407,9 +444,12 @@ func (b *builder) addInventories(reads []InventoryRead) {
 	placed := make([]placement, 0, len(resources))
 	matched, expected := map[string]int{}, map[string]bool{}
 	for _, r := range resources {
-		ids := b.match(idx, r)
+		ids, accountless := b.match(idx, r)
 		if id := b.nodeIDOf(r); len(ids) == 0 && b.isManagedNode(id) {
 			ids = []string{id}
+		}
+		if len(ids) == 0 && accountless {
+			b.accountlessUnjoined++
 		}
 		if r.hashed && b.key != nil {
 			if len(ids) > 0 {
@@ -428,7 +468,6 @@ func (b *builder) addInventories(reads []InventoryRead) {
 			b.mismatched[src] = true
 		}
 	}
-	b.unjoinAmbiguous(placed)
 	for _, p := range placed {
 		if len(p.ids) > 0 {
 			for _, id := range p.ids {
@@ -440,38 +479,6 @@ func (b *builder) addInventories(reads []InventoryRead) {
 	}
 	b.inventoryEdges()
 	b.markMissing()
-}
-
-// unjoinAmbiguous takes an account-less state node out of the placements of the
-// inventory resources of more than one account. A state resource whose
-// identifiers name no account (an IAM policy attachment) matches the same ID in
-// every account an inventory lists it in, and it is only one of them: joining
-// all would mark the others managed. None is joined; each stays a node of its
-// own, with the status its inventory gives it, and the limits count them.
-func (b *builder) unjoinAmbiguous(placed []placement) {
-	accounts := map[string]map[string]bool{}
-	for _, p := range placed {
-		if p.r.Account == "" {
-			continue
-		}
-		for _, id := range p.ids {
-			if b.nodes[id].Account == "" {
-				if accounts[id] == nil {
-					accounts[id] = map[string]bool{}
-				}
-				accounts[id][p.r.Account] = true
-			}
-		}
-	}
-	for i, p := range placed {
-		kept := slices.DeleteFunc(slices.Clone(p.ids), func(id string) bool {
-			return len(accounts[id]) > 1 && p.r.Account != ""
-		})
-		if len(kept) != len(p.ids) {
-			b.ambiguousJoins++
-			placed[i].ids = kept
-		}
-	}
 }
 
 func (b *builder) nodeIDOf(r *invResource) string {
@@ -777,8 +784,8 @@ func (b *builder) inventoryLimits() []string {
 	case len(b.mismatched) > 0:
 		s = append(s, fmt.Sprintf("%d inventories hash their IDs and list resources of the types and accounts the states manage, but match none of them, so they were probably hashed with another key; what they call unmanaged is unknown.", len(b.mismatched)))
 	}
-	if b.ambiguousJoins > 0 {
-		s = append(s, fmt.Sprintf("%d inventory resources match a state resource that names no account, and the same ID is listed in more than one account: they are not joined to it and are nodes of their own.", b.ambiguousJoins))
+	if b.accountlessUnjoined > 0 {
+		s = append(s, fmt.Sprintf("%d inventory resources have the ID of a state resource that names no account, in a state whose resources name no account or several, so it cannot be said which account's it is: they are not joined to it and are nodes of their own.", b.accountlessUnjoined))
 	}
 	if b.partialInventories > 0 {
 		s = append(s, fmt.Sprintf("%d inventories count resources whose import failed.", b.partialInventories))
@@ -866,7 +873,7 @@ func (b *builder) redaction(t snapshot.Tables) snapshot.Redaction {
 	}
 	red := snapshot.Redaction{HashAlgorithm: "none", TagKeysDropped: keys, AllTagsDropped: all, AddressesDropped: b.o.DropAddresses}
 	if b.key != nil {
-		red.HashAlgorithm, red.IDsHashed = HashAlgorithm, true
+		red.HashAlgorithm, red.IDsHashed, red.KeyFingerprint = HashAlgorithm, true, keyFingerprint(b.key)
 	}
 	return red
 }

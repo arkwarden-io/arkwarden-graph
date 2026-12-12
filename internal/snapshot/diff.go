@@ -140,7 +140,8 @@ func changedEdgeFields(a, b Edge) []string {
 
 // Comparable says whether two snapshots can be compared node by node. A node
 // is joined on its id, and ids are written differently when the ids were hashed
-// or the addresses dropped in one and not the other, so a diff of them would
+// or the addresses dropped in one and not the other, or hashed with different
+// keys (the manifests name different key fingerprints), so a diff of them would
 // report every node removed and added. It is an error, naming what differs.
 func Comparable(a, b *Loaded) error {
 	ra, rb := a.Manifest.Redaction, b.Manifest.Redaction
@@ -156,6 +157,11 @@ func Comparable(a, b *Loaded) error {
 	}
 	if len(diff) > 0 {
 		return fmt.Errorf("these snapshots hid their ids differently (%s), so no node of one is the node of the other and a diff would only say that everything changed; build both with the same --hash-ids and --drop-addresses", strings.Join(diff, "; "))
+	}
+	// A manifest written before the fingerprint was recorded has none: the
+	// keys are then not known, and warnings says so when no node is shared.
+	if ra.IDsHashed && ra.KeyFingerprint != "" && rb.KeyFingerprint != "" && ra.KeyFingerprint != rb.KeyFingerprint {
+		return fmt.Errorf("these snapshots were hashed with different keys (key_fingerprint is %q in one and %q in the other), so no node of one is the node of the other and a diff would only say that everything changed; build both with the same key", ra.KeyFingerprint, rb.KeyFingerprint)
 	}
 	return nil
 }

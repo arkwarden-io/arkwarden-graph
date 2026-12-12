@@ -214,3 +214,27 @@ func TestDiffWarnsWhenTheComparisonIsDoubtful(t *testing.T) {
 		t.Errorf("a hashed snapshot and itself: %v", d.Warnings)
 	}
 }
+
+// Two hashed snapshots whose manifests name different key fingerprints were
+// hashed with different keys and share no node id: a diff is refused. A
+// manifest written before the fingerprint was recorded names none, and is
+// compared as before, with the warning when no node is shared.
+func TestComparableRefusesAnotherHashKey(t *testing.T) {
+	k1 := loadRedacted(t, Redaction{HashAlgorithm: "hmac-sha256", IDsHashed: true, KeyFingerprint: "0123456789abcdef"}, nil)
+	k2 := loadRedacted(t, Redaction{HashAlgorithm: "hmac-sha256", IDsHashed: true, KeyFingerprint: "fedcba9876543210"}, nil)
+	old := loadRedacted(t, Redaction{HashAlgorithm: "hmac-sha256", IDsHashed: true}, nil)
+
+	if err := Comparable(k1, k1); err != nil {
+		t.Errorf("the same key: %v", err)
+	}
+	for name, pair := range map[string][2]*Loaded{"k1, k2": {k1, k2}, "k2, k1": {k2, k1}} {
+		if err := Comparable(pair[0], pair[1]); err == nil || !strings.Contains(err.Error(), "key_fingerprint") || !strings.Contains(err.Error(), "different keys") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for name, pair := range map[string][2]*Loaded{"old, k1": {old, k1}, "k1, old": {k1, old}, "old, old": {old, old}} {
+		if err := Comparable(pair[0], pair[1]); err != nil {
+			t.Errorf("%s: a manifest with no fingerprint is refused: %v", name, err)
+		}
+	}
+}

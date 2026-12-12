@@ -397,9 +397,11 @@ func readAudit(t *testing.T, log *lockedBuffer) []AuditEntry {
 	return out
 }
 
+// With the text of queries that ran turned off, the log holds hashes and
+// counts, and no row.
 func TestAuditLogHoldsHashesNotRows(t *testing.T) {
 	audit := &lockedBuffer{}
-	cs := connect(t, Config{Audit: audit})
+	cs := connect(t, Config{Audit: audit, NoAuditQueryText: true})
 	sql := "SELECT name, arn_or_path, account FROM nodes WHERE address = 'module.network.aws_vpc.main' ORDER BY node_id"
 	q, _ := call[QueryOut](t, cs, "query", map[string]any{"sql": sql})
 	call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 3})
@@ -677,10 +679,11 @@ func TestRefusesToServeABadOrMissingSignature(t *testing.T) {
 }
 
 // A refused or an invalid call keeps a bounded, single-line copy of its SQL,
-// so that what was asked can be reviewed; a call that ran keeps only hashes.
+// so that what was asked can be reviewed, even with the text of queries that
+// ran turned off; a call that ran then keeps only hashes.
 func TestAuditLogKeepsTheTextOfRefusedAndInvalidQueries(t *testing.T) {
 	audit := &lockedBuffer{}
-	cs := connect(t, Config{Audit: audit})
+	cs := connect(t, Config{Audit: audit, NoAuditQueryText: true})
 	multi := "DROP TABLE\nnodes;\r\n-- \x1b[31mred\x00\tthen\u2028more"
 	long := "SELECT '" + strings.Repeat("é", 2000) + "'; DROP TABLE nodes"
 	call[QueryOut](t, cs, "query", map[string]any{"sql": multi})
@@ -721,23 +724,32 @@ func TestAuditLogKeepsTheTextOfRefusedAndInvalidQueries(t *testing.T) {
 	}
 }
 
-// With QueryText on, a query that ran keeps its SQL too, bounded and on one
-// line, so a reviewer can see what the agent asked; without it, only hashes.
-func TestAuditLogKeepsTheTextOfQueriesThatRanWhenAsked(t *testing.T) {
+// By default a query that ran keeps its canonical SQL, the text query_hash is
+// the hash of, bounded and on one line, so a reviewer can see what the agent
+// asked; a stored query called through the query tool keeps it too.
+func TestAuditLogKeepsTheTextOfQueriesThatRanByDefault(t *testing.T) {
 	const sql = "SELECT count(*)\nFROM nodes"
 	audit := &lockedBuffer{}
-	cs := connect(t, Config{Audit: audit, AuditQueryText: true})
-	call[QueryOut](t, cs, "query", map[string]any{"sql": sql})
+	cs := connect(t, Config{Audit: audit})
+	q, _ := call[QueryOut](t, cs, "query", map[string]any{"sql": sql})
+	s, _ := call[QueryOut](t, cs, "query", map[string]any{"stored": "summary"})
 	call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 3})
 	entries := readAudit(t, audit)
-	if len(entries) != 2 {
+	if len(entries) != 3 {
 		t.Fatalf("%d entries:\n%s", len(entries), audit.String())
 	}
-	if e := entries[0]; e.Outcome != OutcomeOK || e.QueryText != "SELECT count(*) FROM nodes" || e.QueryTextTruncated {
-		t.Errorf("a query that ran: %+v", e)
+	for i, out := range []QueryOut{q, s} {
+		a := out.Answer
+		want, _ := auditText(a.Query)
+		if e := entries[i]; e.Outcome != OutcomeOK || e.QueryText == "" || e.QueryText != want || e.QueryHash != a.QueryHash || e.QueryTextTruncated {
+			t.Errorf("a query that ran: %+v, canonical query %q", e, a.Query)
+		}
+		if strings.ContainsAny(entries[i].QueryText, "\r\n") {
+			t.Errorf("query text on more than one line: %q", entries[i].QueryText)
+		}
 	}
-	if e := entries[1]; e.QueryText != "" {
-		t.Errorf("a stored query has text: %+v", e)
+	if e := entries[2]; e.QueryText != "" {
+		t.Errorf("a tool other than query has text: %+v", e)
 	}
 }
 

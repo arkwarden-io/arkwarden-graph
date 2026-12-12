@@ -89,7 +89,7 @@ For either kind:
   Files that can't take a comment are covered by `REUSE.toml`. The JSON Schemas under `schemas/` are Apache-2.0.
 - The red lines in [AGENTS.md](AGENTS.md) hold for every change: no secret values stored, read-only, the user's own credentials, no writes to the cloud. A change that breaks one doesn't merge.
 - Pin every GitHub Action by its full commit SHA, with the version in a comment, and give a workflow `permissions: contents: read` unless a job needs more.
-- Keep the public text of the repository free of the names `scripts/check-names.sh` lists.
+- Keep the public text of the repository free of the names `scripts/check-names.sh` lists. They are listed in `scripts/check-names.hashes` as keyed hashes under the `CHECK_NAMES_KEY` secret, which CI has; without the key the script skips the check locally and says so.
 
 ## Reporting problems
 

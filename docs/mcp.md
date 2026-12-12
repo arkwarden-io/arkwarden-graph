@@ -3,7 +3,7 @@
 `arkwarden-graph serve-mcp` serves one snapshot to coding agents over the [Model Context Protocol](https://modelcontextprotocol.io), on standard input and output. The agent asks what a snapshot holds and what depends on what, and every answer carries its query, its snapshot and what the data cannot tell you.
 
 ```sh
-arkwarden-graph serve-mcp <snapshot-dir> [--tools inventory,blast_radius,query,snapshot_info] [--audit-log FILE] [--audit-log-queries] [--memory 512MB]
+arkwarden-graph serve-mcp <snapshot-dir> [--tools inventory,blast_radius,query,snapshot_info] [--audit-log FILE] [--no-audit-log-queries] [--memory 512MB]
                           [--key PUBKEY | --certificate-identity ID --certificate-oidc-issuer ISSUER] [--trusted-root FILE] [--require-signature]
 ```
 
@@ -55,12 +55,12 @@ Each tool call appends one JSON line to the file given by `--audit-log`, or to s
 | `args_hash` | SHA-256 of the call's arguments as JSON. The arguments themselves are not logged |
 | `query_hash` | The hash of the canonical query that ran, the same as `answer.query_hash`. Empty when nothing ran |
 | `stored_query` | The stored query that ran, if one did |
-| `query_text`, `query_text_truncated` | Only for a `query` call with `sql` that was `refused` or `invalid`, or, with `--audit-log-queries`, any `query` call with `sql`: the SQL as sent, so that it can be reviewed. It is cut at 1,024 bytes (`query_text_truncated` is then true), control characters and line breaks become spaces and runs of white space one, so a line of the log stays a line |
+| `query_text`, `query_text_truncated` | For every `query` call, so that what was asked can be reviewed: the canonical query that ran (the text `query_hash` is the hash of, also for a stored query), or, for a call that was `refused`, `invalid` or stopped before it had one, the SQL as sent. With `--no-audit-log-queries`, only for a `refused` or `invalid` call. It is cut at 1,024 bytes (`query_text_truncated` is then true), control characters and line breaks become spaces and runs of white space one, so a line of the log stays a line |
 | `row_count`, `truncated` | What the answer says |
 | `outcome` | `ok`, `refused` (the dialect or a cap said no), `invalid` (a bad argument), `timeout`, `cancelled` or `error` |
 | `duration_ms` | How long the call took |
 
-The log never holds a result row, a name, an address or a tag, and, unless `--audit-log-queries` is given, not the text of a query that ran: those are covered by `args_hash` and `query_hash`. With the flag the SQL of a query that ran is kept too, bounded and on one line, so that a reviewer can see what an agent asked; it is what the agent sent, so it can name things the agent had read. The one exception is a refused or an invalid `query` call, which has no canonical query to hash, so its SQL is kept (bounded, on one line) for review. It is what the agent sent, so it can name things the agent had read; the log is mode 0600 for that reason. A call whose line cannot be written (a full disk, a closed file) is refused rather than answered unrecorded.
+The log never holds a result row, and holds a name, an address or a tag only where the SQL of a `query` call spells it. By default it keeps the canonical SQL of every `query` call that ran, bounded and on one line, so that a reviewer can see what an agent asked; a refused or an invalid call, which has no canonical query, keeps the SQL it sent. Either can name things the agent had read, and the log is mode 0600 for that reason. `--no-audit-log-queries` keeps the SQL of a query that ran out, leaving `query_hash` and `args_hash` for it; a refused or an invalid call still keeps its SQL. A call whose line cannot be written (a full disk, a closed file) is refused rather than answered unrecorded.
 
 ## Configuring a client
 

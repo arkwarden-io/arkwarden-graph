@@ -591,44 +591,70 @@ func TestPlantedSecretsInAnInventoryAreNotKept(t *testing.T) {
 	}
 }
 
-// A state resource whose ID says no account is not the thing every account's
-// inventory lists under that ID. With the inventories of two accounts listing
-// the ID, neither is joined to it: each stays its own node, and the limits count them.
-func TestInventoryOfTwoAccountsIsNotJoinedToAnAccountlessStateNode(t *testing.T) {
-	const state = `{"version":4,"serial":1,"lineage":"l","terraform_version":"1.9.0","outputs":{},"resources":[
-	 {"mode":"managed","type":"aws_iam_role_policy_attachment","name":"admin","provider":"provider[\"registry.terraform.io/hashicorp/aws\"]",
-	  "instances":[{"attributes":{"id":"deploy/arn:aws:iam::aws:policy/AdministratorAccess"}}]}]}`
+// A state resource whose ID says no account (an IAM policy attachment) takes
+// the account of its state where every resource of the state that names one
+// names the same, and is joined only to the inventory resource of that
+// account. Where its state names no account, or several, it is not joined to
+// any inventory resource that names one: the ID alone cannot say which
+// account's it is. The inventory resources stay nodes of their own, with the
+// status their inventory gives them, and the limits count them.
+func TestAccountlessStateNodeIsJoinedOnlyInTheAccountOfItsState(t *testing.T) {
+	const attachment = `{"mode":"managed","type":"aws_iam_role_policy_attachment","name":"admin","provider":"provider[\"registry.terraform.io/hashicorp/aws\"]",
+	  "instances":[{"attributes":{"id":"deploy/arn:aws:iam::aws:policy/AdministratorAccess"}}]}`
+	const role = `{"mode":"managed","type":"aws_iam_role","name":"deploy","provider":"provider[\"registry.terraform.io/hashicorp/aws\"]",
+	  "instances":[{"attributes":{"id":"deploy","arn":"arn:aws:iam::111111111111:role/deploy","name":"deploy"}}]}`
 	const root = "s3://b/a/terraform.tfstate"
-	d, err := tfstate.Parse([]byte(state), root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reads := []Read{{Location: root, Docs: []tfstate.Document{d}}}
-	const attach = `{"type":"aws_iam_role_policy_attachment","id":"deploy/arn:aws:iam::aws:policy/AdministratorAccess","status":"unmanaged","status_basis":"none","account":`
-
-	// One account lists it: the state node is that account's.
-	res := buildBoth(t, reads, writeInventory(t, attach+`"111111111111"}`))
-	n := nodeAt(t, res.Tables, root, "aws_iam_role_policy_attachment.admin")
-	if n.Account != "111111111111" || n.ManagedStatus != snapshot.Managed || countNodes(res.Tables, "aws_iam_role_policy_attachment") != 1 {
-		t.Errorf("one account: %+v", n)
-	}
-
-	// Two do: it cannot be said which, so neither is.
-	res = buildBoth(t, reads, writeInventory(t, attach+`"111111111111"},`+attach+`"222222222222"}`))
-	n = nodeAt(t, res.Tables, root, "aws_iam_role_policy_attachment.admin")
-	if n.Account != "" || n.ManagedStatus != snapshot.Managed {
-		t.Errorf("two accounts: the state node was joined: %+v", n)
-	}
-	accounts := map[string]snapshot.Node{}
-	for _, x := range res.Tables.Nodes {
-		if x.InventoryType == "aws_iam_role_policy_attachment" && x.Address == "" {
-			accounts[x.Account] = x
+	stateOf := func(resources string) []Read {
+		d, err := tfstate.Parse([]byte(`{"version":4,"serial":1,"lineage":"l","terraform_version":"1.9.0","outputs":{},"resources":[`+resources+`]}`), root)
+		if err != nil {
+			t.Fatal(err)
 		}
+		return []Read{{Location: root, Docs: []tfstate.Document{d}}}
 	}
-	if len(accounts) != 2 || accounts["222222222222"].ManagedStatus != snapshot.Unmanaged {
-		t.Errorf("the inventory resources are not nodes of their own: %+v", accounts)
+	const attach = `{"type":"aws_iam_role_policy_attachment","id":"deploy/arn:aws:iam::aws:policy/AdministratorAccess","status":"unmanaged","status_basis":"none","account":`
+	inventoryNodes := func(res Result) map[string]snapshot.Node {
+		out := map[string]snapshot.Node{}
+		for _, x := range res.Tables.Nodes {
+			if x.InventoryType == "aws_iam_role_policy_attachment" && x.Address == "" {
+				out[x.Account] = x
+			}
+		}
+		return out
 	}
-	if !strings.Contains(res.Limits, "2 inventory resources match a state resource that names no account") {
-		t.Errorf("limits: %s", res.Limits)
+
+	// The state names account 1: the attachment is joined to account 1's
+	// inventory resource, and account 2's same-ID attachment is its own,
+	// unmanaged node.
+	withRole := stateOf(attachment + "," + role)
+	res := buildBoth(t, withRole, writeInventory(t, attach+`"111111111111"},`+attach+`"222222222222"}`))
+	n := nodeAt(t, res.Tables, root, "aws_iam_role_policy_attachment.admin")
+	if n.Account != "111111111111" || n.ManagedStatus != snapshot.Managed || n.InventoryType == "" {
+		t.Errorf("the state's account: the state node was not joined to it: %+v", n)
+	}
+	if inv := inventoryNodes(res); len(inv) != 1 || inv["222222222222"].ManagedStatus != snapshot.Unmanaged {
+		t.Errorf("the other account's attachment is not a node of its own: %+v", inv)
+	}
+
+	// The state names no account, and one inventory, of another account,
+	// lists the ID: it is not joined, and what the other account holds is
+	// reported unmanaged.
+	alone := stateOf(attachment)
+	for name, inv := range map[string]string{
+		"one account":  attach + `"222222222222"}`,
+		"two accounts": attach + `"111111111111"},` + attach + `"222222222222"}`,
+	} {
+		res = buildBoth(t, alone, writeInventory(t, inv))
+		n = nodeAt(t, res.Tables, root, "aws_iam_role_policy_attachment.admin")
+		if n.Account != "" || n.ManagedStatus != snapshot.Managed || n.InventoryType != "" {
+			t.Errorf("%s: the state node was joined: %+v", name, n)
+		}
+		nodes := inventoryNodes(res)
+		if nodes["222222222222"].ManagedStatus != snapshot.Unmanaged {
+			t.Errorf("%s: the inventory resource is not a node of its own: %+v", name, nodes)
+		}
+		want := fmt.Sprintf("%d inventory resources have the ID of a state resource that names no account", len(nodes))
+		if !strings.Contains(res.Limits, want) {
+			t.Errorf("%s: limits do not say %q: %s", name, want, res.Limits)
+		}
 	}
 }

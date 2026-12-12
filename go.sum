@@ -62,8 +62,8 @@ github.com/apparentlymart/go-textseg/v15 v15.0.0 h1:uYvfpb3DyLSCGWnctWKGj857c6ew
 github.com/apparentlymart/go-textseg/v15 v15.0.0/go.mod h1:K8XmNZdhEBkdlyDdvbmmsvpAG721bKi0joRfFdHIWJ4=
 github.com/apparentlymart/go-textseg/v17 v17.0.1 h1:bpMXRgQ5cEoRNuQke1a80/Nl6w3G5eoIbWo9f3gXkAs=
 github.com/apparentlymart/go-textseg/v17 v17.0.1/go.mod h1:fa8X4jgGeevslICIY6LcdjkSecWnXmYd9Lk34z/VxZs=
-github.com/arkwarden-io/arkwarden-import v0.1.2-0.20261212083817-1608634b3637 h1:/297gL4nP9T8ZYd/87B7phKJmr1suRcKsemmLCtPCPQ=
-github.com/arkwarden-io/arkwarden-import v0.1.2-0.20261212083817-1608634b3637/go.mod h1:px5tqCsmxHNkhIqfrE2hWB0Rg4/WK1xPjjzrw2wr7Ik=
+github.com/arkwarden-io/arkwarden-import v0.1.2-0.20261212104059-01c55dc28671 h1:mfwJE8m/bTHKti1FXC8D/tNGgYeF/PVhn23bGYVIhEE=
+github.com/arkwarden-io/arkwarden-import v0.1.2-0.20261212104059-01c55dc28671/go.mod h1:px5tqCsmxHNkhIqfrE2hWB0Rg4/WK1xPjjzrw2wr7Ik=
 github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 h1:DklsrG3dyBCFEj5IhUbnKptjxatkF07cF2ak3yi77so=
 github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2/go.mod h1:WaHUgvxTVq04UNunO+XhnAqY/wQc+bxr74GqbsZ/Jqw=
 github.com/aws/aws-sdk-go-v2 v1.48.2 h1:TDS0/5Z/UjdvmB0jg+8j6a80n5OCRyvrn3aOtZ6z0M4=

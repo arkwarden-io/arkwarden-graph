@@ -78,8 +78,9 @@ func ReadAll(ctx context.Context, locations []string, stores tfstate.Stores) []R
 
 // Options say who reads and when.
 type Options struct {
-	// CollectedAt is when the states were read. The writer does not read
-	// the clock.
+	// CollectedAt is when the states were read. A state's source has the
+	// time its store says the state was last written, and this one only
+	// where the store gives none. The writer does not read the clock.
 	CollectedAt time.Time
 	// Collector and CollectorVersion name the program.
 	Collector, CollectorVersion string
@@ -231,6 +232,9 @@ type builder struct {
 
 	credentialIDs, tagsDropped, claimedManaged, mislabelled, tagValuesHashed, accountlessUnjoined int
 	cappedInstances, cappedEdges, collapsedDeps                                                   int
+	// datedStates and undatedStates count the states read whose store gave,
+	// and did not give, the time each was last written (see stateAge).
+	datedStates, undatedStates int
 
 	// key hashes the snapshot, if not nil (see Options.HashKey). raw holds the
 	// ID and ARN a state gave each resource node, as written, to be matched to
@@ -346,6 +350,15 @@ func (b *builder) addDocument(d tfstate.Document) *docState {
 		Workspace: WorkspaceOf(d.Source), Lineage: d.Lineage, TerraformVersion: d.TerraformVersion,
 		CollectedAt: b.at(),
 		Collector:   b.o.Collector, CollectorVersion: b.o.CollectorVersion, Status: snapshot.StatusOK,
+	}
+	// A state records no time of its own: its source has the time its store
+	// says it was last written, so that oldest_source dates the state and
+	// not the build, and the time it was read where the store gives none.
+	if d.ModifiedAt.IsZero() {
+		b.undatedStates++
+	} else {
+		b.datedStates++
+		src.CollectedAt = d.ModifiedAt.UTC().Format(time.RFC3339)
 	}
 	if d.Serial > 0 || d.Lineage != "" {
 		serial := d.Serial
@@ -738,20 +751,35 @@ func (b *builder) readFrom() []string {
 	case len(b.inventories) == 0:
 		return []string{"Read from Terraform state only: no live inventory was read, so nothing is marked unmanaged.",
 			"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and tags (labels on Google Cloud), less the tags that look like secrets.",
-			stateAge}
+			b.stateAge()}
 	case !b.hadStates:
 		return []string{"Read from ArkWarden Import inventories only: no Terraform state was read, so a resource has the status its inventory gives it and none is matched to a state.",
 			"Attribute values are never read: the only values kept from a resource are its id, ARN and tags, less the tags that look like secrets."}
 	}
 	return []string{"Read from Terraform state and ArkWarden Import inventories: a resource in both is managed, and one only in an inventory has the status its inventory gives it (unmanaged, unless the inventory knows who manages it).",
 		"Attribute values and output values are never read: the only values kept from a resource are its id, ARN and its tags, less the tags that look like secrets. A resource in both has the tags of its inventory, or those of its state where the inventory has none.",
-		stateAge}
+		b.stateAge()}
 }
 
-// stateAge is what the time of a state source means. A state records no time of
-// its own and its store's is not read, so the time of the source is when the
-// state was read, and says nothing of how long ago the state was applied.
-const stateAge = "The age of a Terraform state is not known: a state records when it was read here, not when it was last applied, so oldest_source dates the reading and the estate may have changed since the state was applied."
+// stateAge says what the time of a state source means. A state records no time
+// of its own: its source has the time its store says it was last written where
+// the store gives one, and otherwise the time it was read, which says nothing of
+// how long ago the state was applied.
+func (b *builder) stateAge() string {
+	switch {
+	case b.datedStates == 0:
+		return stateAgeUnknown
+	case b.undatedStates == 0:
+		return stateAgeWritten
+	}
+	return stateAgeWritten + " " + fmt.Sprintf(stateAgeSomeUnknown, b.undatedStates, b.datedStates+b.undatedStates)
+}
+
+const (
+	stateAgeUnknown     = "The age of a Terraform state is not known: a state records when it was read here, not when it was last applied, so oldest_source dates the reading and the estate may have changed since the state was applied."
+	stateAgeWritten     = "The time of a Terraform state source is when its store says the state was last written (the object's last-modified time, the creation time of the HCP Terraform state version, or the file's modification time): its last apply or refresh, unless the state was copied since. The estate may have changed since without Terraform."
+	stateAgeSomeUnknown = "%d of the %d states read have no such time, and have the time they were read here instead, which says nothing of when they were last applied."
+)
 
 // digest is the SHA-256 of what a state's rows say: its serial, lineage and
 // version, and, for each instance, the address, module, type, name, id, ARN,

@@ -51,19 +51,19 @@ func accessSnapshot(t *testing.T) (dir string, id map[string]string) {
 	return dir, id
 }
 
-// blast_radius lists dependents only; access edges are opt-in, and every
+// change_impact lists dependents only; access edges are opt-in, and every
 // dependent says which kind of edge reached it and how sure that is.
-func TestBlastRadiusSkipsAccessEdgesUnlessAsked(t *testing.T) {
+func TestChangeImpactSkipsAccessEdgesUnlessAsked(t *testing.T) {
 	dir, id := accessSnapshot(t)
 	cs := connect(t, Config{Dir: dir})
-	ids := func(out BlastOut) []string {
+	ids := func(out ImpactOut) []string {
 		var got []string
 		for _, r := range out.Dependents {
 			got = append(got, nodeID(t, out.Columns, r))
 		}
 		return got
 	}
-	out, res := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": id["role"]})
+	out, res := call[ImpactOut](t, cs, "change_impact", map[string]any{"target": id["role"]})
 	if res.IsError {
 		t.Fatal(text(res))
 	}
@@ -84,7 +84,7 @@ func TestBlastRadiusSkipsAccessEdgesUnlessAsked(t *testing.T) {
 		t.Errorf("citation parameters %v", out.Answer.Parameters)
 	}
 
-	out, _ = call[BlastOut](t, cs, "blast_radius", map[string]any{"target": id["role"], "include_access": true})
+	out, _ = call[ImpactOut](t, cs, "change_impact", map[string]any{"target": id["role"], "include_access": true})
 	got := ids(out)
 	slices.Sort(got)
 	want := []string{id["anon"], id["app"]}

@@ -147,7 +147,7 @@ func (s *session) load(ctx context.Context, dir string, m snapshot.Manifest, o O
 	if o.Mode == ModeTables {
 		macro = ""
 	}
-	steps = append(steps, macroSQL(macro+"blast", edges, "e.to_id", "e.from_id"), macroSQL(macro+"cone", edges, "e.from_id", "e.to_id"))
+	steps = append(steps, macroSQL(macro+"impact", edges, "e.to_id", "e.from_id"), macroSQL(macro+"cone", edges, "e.from_id", "e.to_id"))
 	// The lock.
 	steps = append(steps, "SET enable_external_access=false", "SET lock_configuration=true")
 	for _, q := range steps {
@@ -169,7 +169,7 @@ func (s *session) load(ctx context.Context, dir string, m snapshot.Manifest, o O
 }
 
 // macroSQL defines a table macro that walks the edges from a node: from
-// follows an edge from one column to the other, so blast reads who depends on
+// follows an edge from one column to the other, so impact reads who depends on
 // the node (an edge runs from the dependent to what it needs) and cone reads
 // what the node needs. UNION, not UNION ALL, drops a repeated row, which keeps
 // a cycle cheap, and the depth is capped at 50 whatever is asked.

@@ -57,10 +57,10 @@ func TestQueryUsage(t *testing.T) {
 	for _, args := range [][]string{
 		{"query"},
 		{"query", estate},
-		{"query", estate, "--sql", "SELECT 1", "--stored", "blast"},
+		{"query", estate, "--sql", "SELECT 1", "--stored", "impact"},
 		{"query", estate, "--sql", "SELECT 1", "--param", "a=b"},
-		{"query", estate, "--stored", "blast", "--param", "novalue"},
-		{"query", estate, "--stored", "blast", "--param", "a=1", "--param", "a=2"},
+		{"query", estate, "--stored", "impact", "--param", "novalue"},
+		{"query", estate, "--stored", "impact", "--param", "a=1", "--param", "a=2"},
 		{"query", estate, "other", "--sql", "SELECT 1"},
 		{"verify"},
 		{"verify", "--answer", "a.json", estate},
@@ -69,10 +69,10 @@ func TestQueryUsage(t *testing.T) {
 			t.Errorf("%q: exit %d, want 2", args, code)
 		}
 	}
-	if code, _, errs := runCLI(t, "query", estate, "--stored", "blast"); code != 1 || !strings.Contains(errs, "--param node=") {
+	if code, _, errs := runCLI(t, "query", estate, "--stored", "impact"); code != 1 || !strings.Contains(errs, "--param node=") {
 		t.Errorf("a missing parameter: exit %d, %q", code, errs)
 	}
-	if code, _, errs := runCLI(t, "query", estate, "--stored", "nope"); code != 1 || !strings.Contains(errs, "blast") {
+	if code, _, errs := runCLI(t, "query", estate, "--stored", "nope"); code != 1 || !strings.Contains(errs, "impact") {
 		t.Errorf("an unknown stored query: exit %d, %q", code, errs)
 	}
 }
@@ -82,7 +82,7 @@ func TestQueryList(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	for _, want := range []string{"blast (version 2)", "cone (version 2)", "unmanaged", "summary", "--param node=<string>", "(required)", "int 0..50"} {
+	for _, want := range []string{"impact (version 2)", "cone (version 2)", "unmanaged", "summary", "--param node=<string>", "(required)", "int 0..50"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("--list lacks %q:\n%s", want, out)
 		}

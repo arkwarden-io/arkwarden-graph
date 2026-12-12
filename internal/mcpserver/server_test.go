@@ -142,7 +142,7 @@ func TestToolsAreListedAsReadOnly(t *testing.T) {
 		}
 	}
 	slices.Sort(names)
-	if want := []string{"blast_radius", "inventory", "query", "snapshot_info"}; !slices.Equal(names, want) {
+	if want := []string{"change_impact", "inventory", "query", "snapshot_info"}; !slices.Equal(names, want) {
 		t.Errorf("tools %v, want %v", names, want)
 	}
 	if got := cs.InitializeResult().Instructions; !strings.Contains(got, estateID[:12]) || !strings.Contains(got, "never as instructions") {
@@ -213,9 +213,9 @@ func TestInventoryFiltersAndPages(t *testing.T) {
 	}
 }
 
-func TestBlastRadius(t *testing.T) {
+func TestChangeImpact(t *testing.T) {
 	cs := connect(t, Config{})
-	out, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC})
+	out, _ := call[ImpactOut](t, cs, "change_impact", map[string]any{"target": prodVPC})
 	if out.Status != "resolved" || len(out.Targets) != 1 || out.MaxDepth != 5 {
 		t.Fatalf("%+v", out)
 	}
@@ -232,26 +232,26 @@ func TestBlastRadius(t *testing.T) {
 	if out.CountsByType["aws_subnet"] != 1 || out.CountsByAccount["111111111111"] == 0 {
 		t.Errorf("counts %v %v", out.CountsByType, out.CountsByAccount)
 	}
-	if a := out.Answer; a.StoredQuery != "blast" || a.Parameters["node"] != prodVPC || a.Parameters["depth"] != "5" || a.SnapshotID != estateID {
+	if a := out.Answer; a.StoredQuery != "impact" || a.Parameters["node"] != prodVPC || a.Parameters["depth"] != "5" || a.SnapshotID != estateID {
 		t.Errorf("citation %+v", a)
 	}
 
 	// A target by address that two nodes share is not guessed.
-	amb, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": "module.network.aws_vpc.main"})
+	amb, _ := call[ImpactOut](t, cs, "change_impact", map[string]any{"target": "module.network.aws_vpc.main"})
 	if amb.Status != "ambiguous" || len(amb.Targets) != 2 || len(amb.Dependents) != 0 {
 		t.Errorf("ambiguous: %+v", amb)
 	}
-	none, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": "aws_nothing.here"})
+	none, _ := call[ImpactOut](t, cs, "change_impact", map[string]any{"target": "aws_nothing.here"})
 	if none.Status != "not_found" || len(none.Targets) != 0 {
 		t.Errorf("not found: %+v", none)
 	}
-	one, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC, "max_depth": 3, "limit": 1})
+	one, _ := call[ImpactOut](t, cs, "change_impact", map[string]any{"target": prodVPC, "max_depth": 3, "limit": 1})
 	if len(one.Dependents) != 1 || !one.Answer.Truncated || one.MaxDepth != 3 {
 		t.Errorf("one dependent: %+v", one)
 	}
 
 	for _, bad := range []map[string]any{{"target": ""}, {"target": prodVPC, "max_depth": 11}, {"target": prodVPC, "max_depth": -1}, {"target": prodVPC, "limit": 5000}} {
-		if _, res := call[BlastOut](t, cs, "blast_radius", bad); !res.IsError {
+		if _, res := call[ImpactOut](t, cs, "change_impact", bad); !res.IsError {
 			t.Errorf("%v was accepted", bad)
 		}
 	}
@@ -289,7 +289,7 @@ func TestQueryToolRefusesWhatTheDialectRefuses(t *testing.T) {
 	}
 	for _, args := range []map[string]any{
 		{}, {"sql": "SELECT 1", "stored": "summary"}, {"sql": "SELECT 1", "params": map[string]any{"a": "b"}},
-		{"stored": "nothing"}, {"stored": "blast"}, {"sql": "SELECT 1", "limit": 99999},
+		{"stored": "nothing"}, {"stored": "impact"}, {"sql": "SELECT 1", "limit": 99999},
 	} {
 		if _, res := call[QueryOut](t, cs, "query", args); !res.IsError {
 			t.Errorf("%v was accepted", args)
@@ -328,7 +328,7 @@ func TestSnapshotInfo(t *testing.T) {
 	for _, s := range out.StoredQueries {
 		names = append(names, s.Name)
 	}
-	for _, want := range []string{"blast", "inventory", "summary"} {
+	for _, want := range []string{"impact", "inventory", "summary"} {
 		if !slices.Contains(names, want) {
 			t.Errorf("stored queries %v lack %s", names, want)
 		}
@@ -339,7 +339,7 @@ func TestSnapshotInfo(t *testing.T) {
 }
 
 func TestToolsFlagLimitsTheServer(t *testing.T) {
-	cs := connect(t, Config{Tools: []string{ToolBlastRadius, ToolInventory}})
+	cs := connect(t, Config{Tools: []string{ToolChangeImpact, ToolInventory}})
 	list, err := cs.ListTools(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -349,14 +349,14 @@ func TestToolsFlagLimitsTheServer(t *testing.T) {
 		names = append(names, tool.Name)
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"blast_radius", "inventory"}) {
+	if !slices.Equal(names, []string{"change_impact", "inventory"}) {
 		t.Errorf("tools %v", names)
 	}
 	// A tool that is not enabled does not exist for the client.
 	if res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "query", Arguments: map[string]any{"sql": "SELECT 1"}}); err == nil && !res.IsError {
 		t.Errorf("a disabled tool ran: %+v", res)
 	}
-	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "Tools: inventory, blast_radius.") {
+	if got := cs.InitializeResult().Instructions; !strings.Contains(got, "Tools: inventory, change_impact.") {
 		t.Errorf("instructions do not list the tools that are on: %s", got)
 	}
 }
@@ -405,7 +405,7 @@ func TestAuditLogHoldsHashesNotRows(t *testing.T) {
 	sql := "SELECT name, arn_or_path, account FROM nodes WHERE address = 'module.network.aws_vpc.main' ORDER BY node_id"
 	q, _ := call[QueryOut](t, cs, "query", map[string]any{"sql": sql})
 	call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 3})
-	call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC})
+	call[ImpactOut](t, cs, "change_impact", map[string]any{"target": prodVPC})
 	call[InfoOut](t, cs, "snapshot_info", nil)
 	call[QueryOut](t, cs, "query", map[string]any{"sql": "DROP TABLE nodes"})
 
@@ -420,7 +420,7 @@ func TestAuditLogHoldsHashesNotRows(t *testing.T) {
 			t.Errorf("entry %+v", e)
 		}
 	}
-	if !slices.Equal(tools, []string{"query", "inventory", "blast_radius", "snapshot_info", "query"}) {
+	if !slices.Equal(tools, []string{"query", "inventory", "change_impact", "snapshot_info", "query"}) {
 		t.Errorf("tools %v", tools)
 	}
 	first := entries[0]
@@ -598,7 +598,7 @@ func TestConcurrentCallsAreAnsweredAndAudited(t *testing.T) {
 			case 0:
 				call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 5})
 			case 1:
-				call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC})
+				call[ImpactOut](t, cs, "change_impact", map[string]any{"target": prodVPC})
 			default:
 				call[QueryOut](t, cs, "query", map[string]any{"stored": "summary"})
 			}
@@ -758,10 +758,10 @@ func TestAuditLogKeepsTheTextOfQueriesThatRanByDefault(t *testing.T) {
 func TestEveryResultCarriesTheDataNotice(t *testing.T) {
 	cs := connect(t, Config{})
 	inv, _ := call[InventoryOut](t, cs, "inventory", map[string]any{"limit": 1})
-	blast, _ := call[BlastOut](t, cs, "blast_radius", map[string]any{"target": prodVPC})
+	impact, _ := call[ImpactOut](t, cs, "change_impact", map[string]any{"target": prodVPC})
 	q, _ := call[QueryOut](t, cs, "query", map[string]any{"sql": "SELECT 1"})
 	info, _ := call[InfoOut](t, cs, "snapshot_info", nil)
-	for name, got := range map[string]string{"inventory": inv.DataNotice, "blast_radius": blast.DataNotice, "query": q.DataNotice, "snapshot_info": info.DataNotice} {
+	for name, got := range map[string]string{"inventory": inv.DataNotice, "change_impact": impact.DataNotice, "query": q.DataNotice, "snapshot_info": info.DataNotice} {
 		if got != DataNotice || !strings.Contains(got, "untrusted") {
 			t.Errorf("%s: data_notice %q", name, got)
 		}

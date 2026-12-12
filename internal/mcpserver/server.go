@@ -3,7 +3,7 @@
 
 // Package mcpserver serves a snapshot to coding agents over the Model Context
 // Protocol, on stdio. It has four tools, all read-only: inventory,
-// blast_radius, query and snapshot_info. Each answer carries the citation of
+// change_impact, query and snapshot_info. Each answer carries the citation of
 // the query layer, so an agent can say which query, over which snapshot, gave
 // it. The server verifies the snapshot first, opens one locked session over
 // it in read-only attach mode, and never writes a file other than the audit
@@ -28,14 +28,14 @@ import (
 
 // The tools, in the order they are listed.
 const (
-	ToolInventory   = "inventory"
-	ToolBlastRadius = "blast_radius"
-	ToolQuery       = "query"
-	ToolSnapshot    = "snapshot_info"
+	ToolInventory    = "inventory"
+	ToolChangeImpact = "change_impact"
+	ToolQuery        = "query"
+	ToolSnapshot     = "snapshot_info"
 )
 
 // ToolNames are the tools the server has.
-var ToolNames = []string{ToolInventory, ToolBlastRadius, ToolQuery, ToolSnapshot}
+var ToolNames = []string{ToolInventory, ToolChangeImpact, ToolQuery, ToolSnapshot}
 
 // ErrNotVerified is returned, wrapped, for a snapshot that does not verify:
 // the server will not serve it.
@@ -227,14 +227,14 @@ func (s *server) register() {
 			Annotations: annotations(),
 		}, handle(s, ToolInventory, s.inventory))
 	}
-	if slices.Contains(s.enabled, ToolBlastRadius) {
+	if slices.Contains(s.enabled, ToolChangeImpact) {
 		mcp.AddTool(s.mcp, &mcp.Tool{
-			Name:  ToolBlastRadius,
+			Name:  ToolChangeImpact,
 			Title: "What depends on a node",
 			Description: "Lists what depends on a node, directly or through others: what breaks if it does. The target is a node id, a Terraform address, an ARN or a cloud id; several matches are returned as candidates. " +
 				"Follows dependency edges only; include_access also follows can_assume, can_read and can_write (who may reach it, inferred). Rows give edge_kind and confidence. Read-only; cited.",
 			Annotations: annotations(),
-		}, handle(s, ToolBlastRadius, s.blastRadius))
+		}, handle(s, ToolChangeImpact, s.changeImpact))
 	}
 	if slices.Contains(s.enabled, ToolQuery) {
 		mcp.AddTool(s.mcp, &mcp.Tool{

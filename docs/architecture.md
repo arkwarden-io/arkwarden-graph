@@ -54,7 +54,7 @@ A source that fails does not silently shrink the estate: the snapshot is marked 
 
 This part is written (`internal/query`, with the stored queries in `queries/`); see [query.md](query.md) for the dialect, the caps and the citation in full.
 
-DuckDB, embedded, behind a small interface (`Engine` opens a `Session`; `Session.Query` checks, caps and runs one query). The snapshot's Parquet files are read into tables; then file access is turned off with no allowed paths and the configuration is locked, so a session cannot read or write a file, load an extension or change a setting. A long-lived session attaches its tables read-only. A query is never run as written: DuckDB parses it to a JSON tree, a pure-Go checker allows one `SELECT` or `WITH ... SELECT` over `nodes`, `edges`, `sources`, `snapshot` and the `blast` and `cone` macros and nothing else (an allow-list of node kinds, expression classes, functions and tables), and DuckDB writes the checked tree back as the canonical SQL that runs and that the answer cites. The result is capped by rows (`LIMIT cap + 1`, so truncation is known without a second query), columns, bytes and time.
+DuckDB, embedded, behind a small interface (`Engine` opens a `Session`; `Session.Query` checks, caps and runs one query). The snapshot's Parquet files are read into tables; then file access is turned off with no allowed paths and the configuration is locked, so a session cannot read or write a file, load an extension or change a setting. A long-lived session attaches its tables read-only. A query is never run as written: DuckDB parses it to a JSON tree, a pure-Go checker allows one `SELECT` or `WITH ... SELECT` over `nodes`, `edges`, `sources`, `snapshot` and the `impact` and `cone` macros and nothing else (an allow-list of node kinds, expression classes, functions and tables), and DuckDB writes the checked tree back as the canonical SQL that runs and that the answer cites. The result is capped by rows (`LIMIT cap + 1`, so truncation is known without a second query), columns, bytes and time.
 
 Every answer carries a citation: the canonical query and its hash, the stored query and parameters if any, the snapshot id, the engine and dialect, the caps and any truncation, a hash of the result and a `limits` block taken from the manifest. `verify --answer` re-runs a cited answer against its snapshot and compares.
 
@@ -62,7 +62,7 @@ Every answer carries a citation: the canonical query and its hash, the stored qu
 
 ## MCP tools
 
-`serve-mcp` is a stdio server. It verifies a snapshot, opens one locked session over it (tables attached read-only) and never writes, never connects to a cloud and takes no credentials. Four tools, all marked read-only: `inventory`, `blast_radius`, `query` and `snapshot_info`. `--tools` turns on a subset, and an append-only audit log records each call as hashes and counts, with the SQL of each `query` call (on by default), never rows. See [mcp.md](mcp.md) and [SKILL.md](../SKILL.md).
+`serve-mcp` is a stdio server. It verifies a snapshot, opens one locked session over it (tables attached read-only) and never writes, never connects to a cloud and takes no credentials. Four tools, all marked read-only: `inventory`, `change_impact`, `query` and `snapshot_info`. `--tools` turns on a subset, and an append-only audit log records each call as hashes and counts, with the SQL of each `query` call (on by default), never rows. See [mcp.md](mcp.md) and [SKILL.md](../SKILL.md).
 
 ## Red lines
 

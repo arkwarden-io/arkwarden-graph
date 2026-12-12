@@ -19,10 +19,10 @@ import (
 const (
 	defaultInventoryRows = 100
 	defaultQueryRows     = 100
-	defaultBlastRows     = 200
+	defaultImpactRows    = 200
 	maxRows              = 1000
-	defaultBlastDepth    = 5
-	maxBlastDepth        = 10
+	defaultImpactDepth   = 5
+	maxImpactDepth       = 10
 )
 
 // caps are the query caps of a call that may return limit rows.
@@ -102,8 +102,8 @@ func (s *server) inventory(ctx context.Context, in InventoryIn) (InventoryOut, r
 	return res, out, nil
 }
 
-// BlastIn are the arguments of blast_radius.
-type BlastIn struct {
+// ImpactIn are the arguments of change_impact.
+type ImpactIn struct {
 	Target   string `json:"target" jsonschema:"a node id, Terraform address, ARN or path, or cloud id"`
 	MaxDepth int    `json:"max_depth,omitempty" jsonschema:"hops to follow, 1 to 10; default 5"`
 	Limit    int    `json:"limit,omitempty" jsonschema:"most dependents to return, 1 to 1000; default 200"`
@@ -111,12 +111,12 @@ type BlastIn struct {
 	IncludeAccess bool `json:"include_access,omitempty" jsonschema:"also follow access edges (can_assume, can_read, can_write): who may reach the target, not what breaks; default false"`
 }
 
-// BlastOut is what depends on a target, by dependency edges unless
+// ImpactOut is what depends on a target, by dependency edges unless
 // IncludeAccess is set. Each row says which kind of edge reached it
 // (edge_kind) and the weakest confidence along the path (confidence). Status says how the target resolved:
 // "resolved" (one node), "ambiguous" (several: Targets lists them, and no
 // dependents are listed) or "not_found".
-type BlastOut struct {
+type ImpactOut struct {
 	// DataNotice says the text of the rows is untrusted.
 	DataNotice string `json:"data_notice"`
 	Status     string `json:"status"`
@@ -137,20 +137,20 @@ type BlastOut struct {
 	Answer          snapshot.Answer `json:"answer"`
 }
 
-func (s *server) blastRadius(ctx context.Context, in BlastIn) (BlastOut, ran, error) {
+func (s *server) changeImpact(ctx context.Context, in ImpactIn) (ImpactOut, ran, error) {
 	if in.Target == "" {
-		return BlastOut{}, nil, invalid("target is empty: give a node id, a Terraform address, an ARN or a cloud id")
+		return ImpactOut{}, nil, invalid("target is empty: give a node id, a Terraform address, an ARN or a cloud id")
 	}
 	depth := in.MaxDepth
 	switch {
 	case depth == 0:
-		depth = defaultBlastDepth
-	case depth < 0 || depth > maxBlastDepth:
-		return BlastOut{}, nil, invalid("max_depth is %d: use 1 to %d", in.MaxDepth, maxBlastDepth)
+		depth = defaultImpactDepth
+	case depth < 0 || depth > maxImpactDepth:
+		return ImpactOut{}, nil, invalid("max_depth is %d: use 1 to %d", in.MaxDepth, maxImpactDepth)
 	}
-	limit, err := rows("limit", in.Limit, defaultBlastRows)
+	limit, err := rows("limit", in.Limit, defaultImpactRows)
 	if err != nil {
-		return BlastOut{}, nil, err
+		return ImpactOut{}, nil, err
 	}
 	// The cap is the dependents asked for and the target's own row, so that
 	// a target matching several nodes shows at least two rows at depth 0.
@@ -159,13 +159,13 @@ func (s *server) blastRadius(ctx context.Context, in BlastIn) (BlastOut, ran, er
 		access = "1"
 	}
 	out, err := s.ask(ctx, query.Request{
-		Stored: "blast", Params: map[string]string{"node": in.Target, "depth": strconv.Itoa(depth), "include_access": access},
+		Stored: "impact", Params: map[string]string{"node": in.Target, "depth": strconv.Itoa(depth), "include_access": access},
 		Caps: s.caps(limit + 1),
 	})
 	if err != nil {
-		return BlastOut{}, nil, err
+		return ImpactOut{}, nil, err
 	}
-	res := BlastOut{
+	res := ImpactOut{
 		DataNotice: DataNotice,
 		Target:     in.Target, MaxDepth: depth, IncludeAccess: in.IncludeAccess, Columns: out.Result.Columns, Answer: out.Answer,
 		Targets: [][]any{}, Dependents: [][]any{}, CountsByType: map[string]int{}, CountsByAccount: map[string]int{},

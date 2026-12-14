@@ -4,10 +4,12 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBuildTimeoutIsAFlag(t *testing.T) {
@@ -24,6 +26,17 @@ func TestBuildTimeoutIsAFlag(t *testing.T) {
 }
 
 func TestBuildPastItsTimeoutReadsNothing(t *testing.T) {
+	// Hand the build a deadline that is already past, for the one --timeout asks:
+	// where the clock ticks in milliseconds (Windows), a real 1ns deadline is not
+	// past by the time the states are read.
+	old := withTimeout
+	t.Cleanup(func() { withTimeout = old })
+	withTimeout = func(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+		if d != time.Nanosecond {
+			t.Errorf("timeout %v, want 1ns", d)
+		}
+		return context.WithDeadline(ctx, time.Now().Add(-time.Second))
+	}
 	code, dir, _, errs := buildState(t, "--timeout", "1ns", "--state", "net.tfstate")
 	if code != exitFailed || dir != "" || !strings.Contains(errs, "deadline") {
 		t.Errorf("exit %d, dir %q: %s", code, dir, errs)

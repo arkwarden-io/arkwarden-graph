@@ -68,9 +68,12 @@ func TestSanitise(t *testing.T) {
 		"s3://bucket/net.tfstate?region=eu-west-1&profile=ops":        "s3://bucket/net.tfstate?profile=ops&region=eu-west-1",
 		"s3://bucket/net.tfstate?token=PLANTED-TOKEN&sig=PLANTED-SIG": "s3://bucket/net.tfstate",
 		"https://user:PLANTED-PASSWORD@acme.blob.core.windows.net/c/k.tfstate?sv=2024&sig=PLANTED-SIG&sp=r": "https://acme.blob.core.windows.net/c/k.tfstate",
-		"tfc://tfe.example.com/acme/net":         "tfc://tfe.example.com/acme/net",
-		"s3://bucket/" + pat + "/net.tfstate":    "s3://bucket/[redacted]/net.tfstate",
-		pat:                                      "[redacted]",
+		"tfc://tfe.example.com/acme/net":      "tfc://tfe.example.com/acme/net",
+		"s3://bucket/" + pat + "/net.tfstate": "s3://bucket/[redacted]/net.tfstate",
+		pat:                                   "[redacted]",
+		// A Windows path is written with slashes, so the snapshot is the same on every OS.
+		`testdata\inventory\aws.inventory.json`:  "testdata/inventory/aws.inventory.json",
+		`C:\Users\ci\work\net.tfstate`:           "C:/Users/ci/work/net.tfstate",
 		"s3://bucket/net.tfstate?profile=" + pat: "s3://bucket/net.tfstate?profile=[redacted]",
 	} {
 		if got := Sanitise(in); got != want {

@@ -31,7 +31,8 @@ jobs:
       fail-fast: false
       matrix:
         # linux/amd64, linux/arm64 and macOS on Apple silicon: the engine ships
-        # prebuilt libraries for all of them. Windows has no engine library that links yet: the release workflow cross-builds it without the engine, and nothing runs it.
+        # prebuilt libraries for all of them. Windows has no engine library that
+        # links yet: it is built and run without the engine in the windows job.
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     env:
       CGO_ENABLED: "1"
@@ -147,6 +148,46 @@ jobs:
             echo "$target"
             GOOS="${target%/*}" GOARCH="${target#*/}" go build -tags noduckdb,s3,gcs,azblob,hcp -o /dev/null ./cmd/arkwarden-graph
           done
+
+  # Windows has no engine library that links, so the release cross-builds it
+  # with `-tags noduckdb` and the four state stores. This job builds it the same
+  # way on a Windows runner, tests every package that builds there, and runs the
+  # binary with the release smoke test, which checks that `query` says the
+  # engine is not built in.
+  windows:
+    name: go build, vet and test on Windows (noduckdb)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "0"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: go build -tags noduckdb,s3,gcs,azblob,hcp ./...
+      - name: Vet
+        run: go vet -tags noduckdb,s3,gcs,azblob,hcp ./...
+      - name: Test
+        run: go test -tags noduckdb,s3,gcs,azblob,hcp ./...
+      # The same command as the release builds for windows/amd64.
+      - name: Build the release binary
+        run: |
+          go build -trimpath -tags noduckdb,s3,gcs,azblob,hcp \
+            -ldflags "-s -w -X github.com/arkwarden-io/arkwarden-graph/internal/version.Version=v0.0.0-ci" \
+            -o out/arkwarden-graph.exe ./cmd/arkwarden-graph
+      - name: Run the binary
+        run: scripts/smoke-release.sh out/arkwarden-graph.exe noquery v0.0.0-ci
+      - name: Check the binary links the state stores
+        run: scripts/check-stores.sh out/arkwarden-graph.exe
 
   names:
     name: names check

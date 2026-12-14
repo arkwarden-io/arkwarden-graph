@@ -105,14 +105,16 @@ func WorkspaceOf(location string) string {
 // Sanitise returns a location that is safe to write down: no user name or
 // password, no query parameter other than the few pkg/tfstate reads, and no
 // part that has the format of a credential, which is replaced with
-// [redacted]. A path or a location that is not a URL is returned as it is
-// unless it is a credential itself.
+// [redacted]. A path or a location that is not a URL is returned as it is,
+// with its separators written as slashes so that a snapshot built on Windows
+// names a file as the same snapshot built elsewhere does, unless it is a
+// credential itself.
 func Sanitise(location string) string {
 	if !strings.Contains(location, "://") {
 		if secretscan.CredentialFormat(location) != "" {
 			return redacted
 		}
-		return location
+		return strings.ReplaceAll(location, `\`, "/")
 	}
 	u, err := url.Parse(location)
 	if err != nil {

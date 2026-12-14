@@ -43,12 +43,16 @@ jobs:
       - name: Check the schemas
         run: make schemas
       # schemas/ is a copy of the graph/ schemas of arkwarden-schema, where a
-      # change lands first: the copy must match what main publishes there.
+      # change lands first: the copy must match the release tag it was taken
+      # from, so a push to arkwarden-schema's main never breaks this check.
+      # Move SCHEMA_REF in the same pull request that updates the copy.
       - name: Check the schemas match arkwarden-schema
+        env:
+          SCHEMA_REF: v0.1.1
         run: |
           status=0
           for f in schemas/*.schema.json; do
-            url="https://raw.githubusercontent.com/arkwarden-io/arkwarden-schema/main/graph/$(basename "$f")"
+            url="https://raw.githubusercontent.com/arkwarden-io/arkwarden-schema/${SCHEMA_REF}/graph/$(basename "$f")"
             if ! curl -fsSL --retry 3 "$url" | diff -u - "$f"; then
               echo "::error file=$f::differs from $url"
               status=1

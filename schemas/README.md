@@ -2,7 +2,7 @@
 
 The JSON Schemas (2020-12) of the documents ArkWarden Graph writes. They are Apache-2.0, unlike the rest of the repository, so any tool can validate a snapshot or generate types from it.
 
-They are a copy of the `graph/` schemas of the open [ArkWarden Schema](https://github.com/arkwarden-io/arkwarden-schema), the vocabulary Graph writes an estate in. A change lands there first, then here; the Schemas workflow fails when the two differ.
+They are a copy of the `graph/` schemas of the open [ArkWarden Schema](https://github.com/arkwarden-io/arkwarden-schema), the vocabulary Graph writes an estate in. A change lands there first and is released, then copied here; the copy matches the release tag named in the Schemas workflow (`SCHEMA_REF`, now `v0.1.1`), and the workflow fails when the two differ.
 
 | Schema | Describes |
 | --- | --- |

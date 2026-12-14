@@ -134,6 +134,32 @@ func TestServeMCPWritesTheAuditLogToStderrByDefault(t *testing.T) {
 	}
 }
 
+// On standard error, which a client may keep in logs of its own, the audit
+// log holds hashes and counts only: no SQL, so no literal such as an ARN or an
+// account id, for a call that ran or for one that was refused.
+func TestServeMCPKeepsSQLOutOfTheAuditLogOnStderr(t *testing.T) {
+	cs, wait := serveCLI(t, estate)
+	for _, sql := range []string{
+		"SELECT count(*) AS n FROM nodes WHERE account = '111111111111'",
+		"DROP TABLE nodes -- arn:aws:s3:::prod-payments",
+	} {
+		if _, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: "query", Arguments: map[string]any{"sql": sql}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _, stderr := wait()
+	for _, want := range []string{`"query_hash":"sha256:`, `"args_hash":"sha256:`, `"outcome":"refused"`, "no SQL"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr lacks %s: %s", want, stderr)
+		}
+	}
+	for _, secret := range []string{"query_text", "111111111111", "prod-payments", "SELECT", "DROP"} {
+		if strings.Contains(stderr, secret) {
+			t.Errorf("stderr holds %q: %s", secret, stderr)
+		}
+	}
+}
+
 func TestServeMCPUsage(t *testing.T) {
 	for _, args := range [][]string{
 		{"serve-mcp"},

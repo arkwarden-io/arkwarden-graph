@@ -81,6 +81,11 @@ type Config struct {
 	// so that what an agent asked can be reviewed. A refused or an invalid
 	// call keeps the SQL it sent either way.
 	NoAuditQueryText bool
+	// AuditHashesOnly keeps all SQL out of the audit log, a refused or an
+	// invalid call's too, so that the log holds only hashes, counts and
+	// outcomes. For a sink that is not a private file, such as standard error,
+	// which a client may keep in logs of its own.
+	AuditHashesOnly bool
 	// MaxBytes is the approximate most bytes of a result; zero is 256 KiB,
 	// a size an agent can read.
 	MaxBytes int64

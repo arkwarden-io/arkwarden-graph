@@ -51,7 +51,15 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test
-        run: go test -race ./...
+        # The race detector runs on the two Linux builds. On macOS it made the
+        # ingest package's scale tests take 5 to 8 minutes, and one run hit go
+        # test's 10-minute limit; macOS runs the same tests without it.
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            go test -race ./...
+          else
+            go test ./...
+          fi
       - name: Check the libraries the binary links
         if: runner.os == 'Linux'
         run: |

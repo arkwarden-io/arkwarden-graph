@@ -229,15 +229,7 @@ func load(dir string) (*Loaded, VerifyResult, []byte) {
 			fail("table %q: not in the manifest", name)
 		}
 	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		fail("%v", reason(err))
-	}
-	for _, e := range entries {
-		if strings.HasSuffix(e.Name(), ".parquet") && !listed[strings.TrimSuffix(e.Name(), ".parquet")] {
-			fail("%s: a table the manifest does not list", e.Name())
-		}
-	}
+	unlistedTables(dir, listed, fail)
 	if !res.OK() {
 		return nil, res, raw
 	}
@@ -285,6 +277,20 @@ func load(dir string) (*Loaded, VerifyResult, []byte) {
 		files[info.File] = data[info.Name]
 	}
 	return &Loaded{Dir: dir, Manifest: m, Tables: t, ManifestRaw: raw, files: files}, res, raw
+}
+
+// unlistedTables reports each .parquet file in dir that the manifest does not
+// list, and a directory that cannot be read.
+func unlistedTables(dir string, listed map[string]bool, fail func(string, ...any)) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		fail("%v", reason(err))
+	}
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".parquet") && !listed[strings.TrimSuffix(e.Name(), ".parquet")] {
+			fail("%s: a table the manifest does not list", e.Name())
+		}
+	}
 }
 
 func schemaOf(table string) string {

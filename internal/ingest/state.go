@@ -451,12 +451,13 @@ func (b *builder) instanceNode(s *docState, in tfstate.Instance) snapshot.Node {
 	// state, and the same thing can be read by many: a data source is
 	// identified by where it is.
 	key := sc.id
-	if in.Mode == "data" {
+	switch {
+	case in.Mode == "data":
 		managed = snapshot.Unknown
 		key = "data:" + s.loc + "|" + in.Address
-	} else if key == "" {
+	case key == "":
 		key = "tf:" + s.loc + "|" + in.Address
-	} else if cloud != "" && sc.account == "" && sc.path == "" {
+	case cloud != "" && sc.account == "" && sc.path == "":
 		// An ID that says neither which account nor which cloud path it is in
 		// (an IAM policy attachment: role-name/policy-arn) is the same string
 		// in every account the module is applied to, so it is held by the

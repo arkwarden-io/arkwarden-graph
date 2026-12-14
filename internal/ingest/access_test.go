@@ -149,7 +149,7 @@ func TestAccessEdgesEndAtTheSnapshotsNodes(t *testing.T) {
 			src = s
 		}
 	}
-	if src.Status != snapshot.StatusOK || src.Backend != BackendFile || len(src.DocumentSHA256) != 64 || src.Location != accessFile(t) {
+	if src.Status != snapshot.StatusOK || src.Backend != BackendFile || len(src.DocumentSHA256) != 64 || src.Location != filepath.ToSlash(accessFile(t)) {
 		t.Errorf("source %+v", src)
 	}
 	if err := snapshot.Validate(&tb); err != nil {

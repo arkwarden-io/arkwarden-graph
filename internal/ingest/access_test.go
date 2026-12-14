@@ -6,7 +6,9 @@ package ingest
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -298,6 +300,14 @@ func TestAccessWithoutAMatchingResourceMakesNoNode(t *testing.T) {
 
 func TestAccessFileThatFailsDoesNotStopTheRest(t *testing.T) {
 	dir := t.TempDir()
+	// What the OS says of a file that is not there: "no such file or directory"
+	// on Unix, "The system cannot find the file specified." on Windows.
+	_, err := os.Open(filepath.Join(dir, "missing.json"))
+	var pe *fs.PathError
+	if !errors.As(err, &pe) {
+		t.Fatalf("opening a missing file: %v", err)
+	}
+	notExist := pe.Err.Error()
 	bad := filepath.Join(dir, "bad.json")
 	if err := os.WriteFile(bad, []byte(`{"simulationCount":1,"allowed":[]}`), 0o600); err != nil {
 		t.Fatal(err)
@@ -320,7 +330,7 @@ func TestAccessFileThatFailsDoesNotStopTheRest(t *testing.T) {
 			t.Fatalf("%s: %d failed sources", name, len(failed))
 		}
 		for _, s := range failed {
-			if name == "plain" && !strings.Contains(s.Reason, "wrap each who-can output") && !strings.Contains(s.Reason, "no such file") {
+			if name == "plain" && !strings.Contains(s.Reason, "wrap each who-can output") && !strings.Contains(s.Reason, notExist) {
 				t.Errorf("reason %q", s.Reason)
 			}
 			if name == "hashed" && s.Reason != withheld {

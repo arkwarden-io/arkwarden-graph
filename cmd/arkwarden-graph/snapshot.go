@@ -455,6 +455,11 @@ func readEstate(file string, est *estateFile, stderr io.Writer) int {
 	return exitOK
 }
 
+// withTimeout is context.WithTimeout. A test replaces it: a one-nanosecond
+// deadline is not past by the time the build checks it where the clock ticks
+// in milliseconds, as on Windows.
+var withTimeout = context.WithTimeout
+
 // defaultBuildTimeout is how long a build may take unless --timeout says
 // otherwise: ample for a few states in a store, and an end to a store that hangs.
 const defaultBuildTimeout = 10 * time.Minute
@@ -493,7 +498,7 @@ func readSources(locations, files, access []string, o ingest.Options, timeout ti
 	defer stop()
 	if timeout > 0 {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, timeout)
+		ctx, cancel = withTimeout(ctx, timeout)
 		defer cancel()
 	}
 	res, err := ingest.BuildAll(ingest.ReadAll(ctx, resolved, ingest.Stores()), ingest.ReadInventories(files), o)

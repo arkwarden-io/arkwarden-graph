@@ -154,7 +154,8 @@ jobs:
         with:
           go-version-file: go.mod
       # The words are listed as hashes under this key, so the list cannot be
-      # checked against a dictionary. Without it the check fails here.
+      # checked against a dictionary. Without it (a pull request from a fork or from
+      # Dependabot gets no secret) the check skips with a notice.
       - name: Check the names
         env:
           CHECK_NAMES_KEY: ${{ secrets.CHECK_NAMES_KEY }}

@@ -49,7 +49,7 @@ commands:
   diff [--json] <a> [<b>]             what changed from snapshot a to snapshot b
                                       (b defaults to a's parent: what changed in a); both must
                                       verify, and the signature flags of verify and --max-age
-                                      apply to each (exit 4)
+                                      apply (exit 4); --max-age checks b only
   serve-mcp <dir> [--tools LIST] [--audit-log FILE] [--no-audit-log-queries] [--memory SIZE]
                                       an MCP server on stdio over a verified snapshot:
                                       inventory, change_impact, query, snapshot_info

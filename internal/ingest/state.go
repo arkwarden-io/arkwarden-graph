@@ -79,8 +79,9 @@ func ReadAll(ctx context.Context, locations []string, stores tfstate.Stores) []R
 // Options say who reads and when.
 type Options struct {
 	// CollectedAt is when the states were read. A state's source has the
-	// time its store says the state was last written, and this one only
-	// where the store gives none. The writer does not read the clock.
+	// time its store says the state was last written, and this one where the
+	// store gives none (a local file is one: its modification time is not
+	// trusted). The writer does not read the clock.
 	CollectedAt time.Time
 	// Collector and CollectorVersion name the program.
 	Collector, CollectorVersion string
@@ -353,8 +354,11 @@ func (b *builder) addDocument(d tfstate.Document) *docState {
 	}
 	// A state records no time of its own: its source has the time its store
 	// says it was last written, so that oldest_source dates the state and
-	// not the build, and the time it was read where the store gives none.
-	if d.ModifiedAt.IsZero() {
+	// not the build, and the time it was read where the store gives none. A
+	// local file's modification time is no store clock: a checkout or a copy
+	// sets it to the time of the copy, so it would date a months-old state as
+	// fresh. A local state is dated by the reading.
+	if d.ModifiedAt.IsZero() || BackendOf(d.Source) == BackendLocal {
 		b.undatedStates++
 	} else {
 		b.datedStates++
@@ -777,8 +781,8 @@ func (b *builder) stateAge() string {
 
 const (
 	stateAgeUnknown     = "The age of a Terraform state is not known: a state records when it was read here, not when it was last applied, so oldest_source dates the reading and the estate may have changed since the state was applied."
-	stateAgeWritten     = "The time of a Terraform state source is when its store says the state was last written (the object's last-modified time, the creation time of the HCP Terraform state version, or the file's modification time): its last apply or refresh, unless the state was copied since. The estate may have changed since without Terraform."
-	stateAgeSomeUnknown = "%d of the %d states read have no such time, and have the time they were read here instead, which says nothing of when they were last applied."
+	stateAgeWritten     = "The time of a Terraform state source is when its store says the state was last written (the object's last-modified time, or the creation time of the HCP Terraform state version): its last apply or refresh, unless the state was copied since. The estate may have changed since without Terraform."
+	stateAgeSomeUnknown = "%d of the %d states read have no such time (a local file's modification time is not trusted, as a copy changes it), and have the time they were read here instead, which says nothing of when they were last applied."
 )
 
 // digest is the SHA-256 of what a state's rows say: its serial, lineage and

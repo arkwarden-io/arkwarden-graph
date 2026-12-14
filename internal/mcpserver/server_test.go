@@ -724,6 +724,35 @@ func TestAuditLogKeepsTheTextOfRefusedAndInvalidQueries(t *testing.T) {
 	}
 }
 
+// With AuditHashesOnly no SQL is logged, a refused or an invalid call's
+// included: the entry keeps the hashes, counts and outcome.
+func TestAuditHashesOnlyKeepsAllSQLOut(t *testing.T) {
+	audit := &lockedBuffer{}
+	cs := connect(t, Config{Audit: audit, AuditHashesOnly: true})
+	call[QueryOut](t, cs, "query", map[string]any{"sql": "SELECT name FROM nodes WHERE account = '111111111111'"})
+	call[QueryOut](t, cs, "query", map[string]any{"stored": "impact", "params": map[string]any{"node": prodVPC}})
+	call[QueryOut](t, cs, "query", map[string]any{"sql": "DROP TABLE nodes -- arn:aws:s3:::prod"})
+	call[QueryOut](t, cs, "query", map[string]any{"sql": "SELECT 1", "stored": "summary"}) // invalid
+	entries := readAudit(t, audit)
+	if len(entries) != 4 {
+		t.Fatalf("%d entries:\n%s", len(entries), audit.String())
+	}
+	wantOutcomes := []string{OutcomeOK, OutcomeOK, OutcomeRefused, OutcomeInvalid}
+	for i, e := range entries {
+		if e.QueryText != "" || e.QueryTextTruncated || e.Outcome != wantOutcomes[i] || !strings.HasPrefix(e.ArgsHash, "sha256:") {
+			t.Errorf("entry %d: %+v", i, e)
+		}
+	}
+	if entries[0].QueryHash == "" {
+		t.Errorf("a query that ran has no query hash: %+v", entries[0])
+	}
+	for _, secret := range []string{"query_text", "111111111111", "arn:aws", prodVPC, "SELECT", "DROP"} {
+		if strings.Contains(audit.String(), secret) {
+			t.Errorf("the log holds %q:\n%s", secret, audit.String())
+		}
+	}
+}
+
 // By default a query that ran keeps its canonical SQL, the text query_hash is
 // the hash of, bounded and on one line, so a reviewer can see what the agent
 // asked; a stored query called through the query tool keeps it too.

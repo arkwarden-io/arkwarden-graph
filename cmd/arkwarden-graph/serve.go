@@ -27,11 +27,11 @@ func (nopWriteCloser) Close() error { return nil }
 
 // runServeMCP is `serve-mcp`: an MCP server on stdio over one snapshot. Its
 // standard output carries the protocol and nothing else; the audit log goes
-// to standard error unless --audit-log names a file.
+// to standard error, as hashes only, unless --audit-log names a file.
 func runServeMCP(args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("serve-mcp", stderr)
 	tools := fs.String("tools", "", "the tools to enable, comma-separated: "+strings.Join(mcpserver.ToolNames, ", ")+" (default: all)")
-	auditLog := fs.String("audit-log", "", "append one JSON line for each tool call to this file (default: standard error)")
+	auditLog := fs.String("audit-log", "", "append one JSON line for each tool call to this file, mode 0600, with the SQL of the queries (default: standard error, with hashes only and no SQL)")
 	noAuditQueries := fs.Bool("no-audit-log-queries", false, "keep the SQL of the queries that ran out of the audit log, which then holds only hashes for them (by default it keeps their canonical SQL, bounded and on one line, so that what an agent asked can be reviewed)")
 	memory := fs.String("memory", "512MB", "the engine's memory limit")
 	vf := addVerifyFlags(fs)
@@ -50,6 +50,11 @@ func runServeMCP(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	cfg := mcpserver.Config{Dir: dirs[0], MemoryLimit: *memory, Tools: enabled, Audit: stderr, NoAuditQueryText: *noAuditQueries, Version: version.Version, Signature: v, RequireSignature: vf.required(), MaxAge: *vf.maxAge}
+	if *auditLog == "" {
+		// Standard error is the client's to keep, in logs of its own: no SQL goes there.
+		cfg.AuditHashesOnly = true
+		fmt.Fprintln(stderr, "arkwarden-graph serve-mcp: the audit log on standard error holds hashes and counts only, no SQL; pass --audit-log FILE to keep the SQL of each query in a file readable by you alone")
+	}
 	if *auditLog != "" {
 		// Append-only: the log is never truncated, and others cannot read it.
 		f, err := os.OpenFile(*auditLog, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)

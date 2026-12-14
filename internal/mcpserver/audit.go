@@ -164,7 +164,7 @@ func handle[In, Out any](s *server, tool string, logic func(context.Context, In)
 			if q != nil {
 				text = q.Answer.Query
 			}
-			if text != "" && (e.Outcome == OutcomeRefused || e.Outcome == OutcomeInvalid || !s.cfg.NoAuditQueryText) {
+			if text != "" && !s.cfg.AuditHashesOnly && (e.Outcome == OutcomeRefused || e.Outcome == OutcomeInvalid || !s.cfg.NoAuditQueryText) {
 				e.QueryText, e.QueryTextTruncated = auditText(text)
 			}
 		}

@@ -40,7 +40,7 @@ The citation of `change_impact` shows a row cap one above `limit`: the target's 
 
 ## The audit log
 
-Each tool call appends one JSON line to the file given by `--audit-log`, or to standard error if there is none. The file is created with mode 0600 and only ever appended to.
+Each tool call appends one JSON line to the file given by `--audit-log`, or to standard error if there is none. The file is created with mode 0600 and only ever appended to. On standard error, which a client may keep in logs of its own, the line holds hashes, counts and the outcome only, never SQL, and the server says so once at start-up; pass `--audit-log` to keep the SQL.
 
 ```json
 {"time":"2026-11-25T14:03:11.482913Z","tool":"query","client":"claude-code","snapshot_id":"ea76ef62542f...","args_hash":"sha256:...","query_hash":"sha256:...","row_count":12,"truncated":false,"outcome":"ok","duration_ms":9}
@@ -55,12 +55,12 @@ Each tool call appends one JSON line to the file given by `--audit-log`, or to s
 | `args_hash` | SHA-256 of the call's arguments as JSON. The arguments themselves are not logged |
 | `query_hash` | The hash of the canonical query that ran, the same as `answer.query_hash`. Empty when nothing ran |
 | `stored_query` | The stored query that ran, if one did |
-| `query_text`, `query_text_truncated` | For every `query` call, so that what was asked can be reviewed: the canonical query that ran (the text `query_hash` is the hash of, also for a stored query), or, for a call that was `refused`, `invalid` or stopped before it had one, the SQL as sent. With `--no-audit-log-queries`, only for a `refused` or `invalid` call. It is cut at 1,024 bytes (`query_text_truncated` is then true), control characters and line breaks become spaces and runs of white space one, so a line of the log stays a line |
+| `query_text`, `query_text_truncated` | Only with `--audit-log`, never on standard error. For every `query` call, so that what was asked can be reviewed: the canonical query that ran (the text `query_hash` is the hash of, also for a stored query), or, for a call that was `refused`, `invalid` or stopped before it had one, the SQL as sent. With `--no-audit-log-queries`, only for a `refused` or `invalid` call. It is cut at 1,024 bytes (`query_text_truncated` is then true), control characters and line breaks become spaces and runs of white space one, so a line of the log stays a line |
 | `row_count`, `truncated` | What the answer says |
 | `outcome` | `ok`, `refused` (the dialect or a cap said no), `invalid` (a bad argument), `timeout`, `cancelled` or `error` |
 | `duration_ms` | How long the call took |
 
-The log never holds a result row, and holds a name, an address or a tag only where the SQL of a `query` call spells it. By default it keeps the canonical SQL of every `query` call that ran, bounded and on one line, so that a reviewer can see what an agent asked; a refused or an invalid call, which has no canonical query, keeps the SQL it sent. Either can name things the agent had read, and the log is mode 0600 for that reason. `--no-audit-log-queries` keeps the SQL of a query that ran out, leaving `query_hash` and `args_hash` for it; a refused or an invalid call still keeps its SQL. A call whose line cannot be written (a full disk, a closed file) is refused rather than answered unrecorded.
+The log never holds a result row, and holds a name, an address or a tag only where the SQL of a `query` call spells it. With `--audit-log` it keeps, by default, the canonical SQL of every `query` call that ran, bounded and on one line, so that a reviewer can see what an agent asked; a refused or an invalid call, which has no canonical query, keeps the SQL it sent. Either can name things the agent had read, and the file is created with mode 0600 for that reason. Without `--audit-log` the log goes to standard error and holds none of it: `args_hash` and `query_hash` identify a statement, and nothing else of it is written. `--no-audit-log-queries` keeps the SQL of a query that ran out, leaving `query_hash` and `args_hash` for it; a refused or an invalid call still keeps its SQL. A call whose line cannot be written (a full disk, a closed file) is refused rather than answered unrecorded.
 
 ## Configuring a client
 

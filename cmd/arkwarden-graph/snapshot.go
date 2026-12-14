@@ -169,17 +169,20 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		from, to = parent, dirs[0]
 	}
 	// Each snapshot is checked as query checks the one it reads: its files,
-	// then its signature over the manifest bytes Load hashed, then its age.
-	load := func(dir string) (*snapshot.Loaded, bool) {
+	// then its signature over the manifest bytes Load hashed. --max-age bounds
+	// the newer one only: a diff is old against new, so the baseline is old by
+	// design and would fail any age short enough to be useful.
+	load := func(dir string, checkAge bool) (*snapshot.Loaded, bool) {
 		l, err := snapshot.Load(dir)
 		if err != nil {
 			fmt.Fprintf(stderr, "arkwarden-graph diff: %v\n", err)
 			return nil, false
 		}
-		for _, problem := range []string{
-			signatureProblem(signing.CheckBytes(dir, l.ManifestRaw, v), vf.required()),
-			vf.ageProblem(l.Manifest.CreatedAt),
-		} {
+		problems := []string{signatureProblem(signing.CheckBytes(dir, l.ManifestRaw, v), vf.required())}
+		if checkAge {
+			problems = append(problems, vf.ageProblem(l.Manifest.CreatedAt))
+		}
+		for _, problem := range problems {
 			if problem != "" {
 				fmt.Fprintf(stderr, "arkwarden-graph diff: %s: %s\n", printable(dir), printable(problem))
 				return nil, false
@@ -187,11 +190,11 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		}
 		return l, true
 	}
-	a, ok := load(from)
+	a, ok := load(from, false)
 	if !ok {
 		return exitVerifyFailed
 	}
-	b, ok := load(to)
+	b, ok := load(to, true)
 	if !ok {
 		return exitVerifyFailed
 	}

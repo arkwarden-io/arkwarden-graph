@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/arkwarden-io/arkwarden-graph/internal/snapshot"
@@ -102,7 +103,8 @@ func TestRunLoadedOpensTheBytesItVerified(t *testing.T) {
 			t.Errorf("%s: the engine read other bytes than the ones verified", f)
 		}
 	}
-	if eng.mode != 0o700 {
+	// Windows reports 0777 for every folder: it has no Unix permission bits.
+	if eng.mode != 0o700 && runtime.GOOS != "windows" {
 		t.Errorf("the private copy is %v, want 0700", eng.mode)
 	}
 	if _, err := os.Stat(eng.dir); !os.IsNotExist(err) {

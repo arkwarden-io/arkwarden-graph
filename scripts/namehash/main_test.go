@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -58,6 +59,9 @@ func TestMatchRuns(t *testing.T) {
 // file, under the environment given, and returns its exit status and output.
 func runCheck(t *testing.T, fileText string, env ...string) (int, string) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("check-names.sh is a bash script that CI runs on Linux; `bash` on a Windows PATH can be the WSL launcher")
+	}
 	for _, tool := range []string{"bash", "git", "go"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s is not installed", tool)

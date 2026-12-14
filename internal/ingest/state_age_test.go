@@ -62,9 +62,11 @@ func TestStateSourceHasTheTimeItWasLastWritten(t *testing.T) {
 	}
 }
 
-// A state file read from disk has its modification time, and the time
-// brings no value of the state with it.
-func TestLocalStateHasItsModificationTimeAndNoValues(t *testing.T) {
+// A state file read from disk is dated by the reading, not by its modification
+// time (a checkout or a copy resets that, so an old state would look fresh),
+// and limits says the age is not known. Nothing of the state's values comes
+// with it.
+func TestLocalStateIsDatedByTheReadingAndHasNoValues(t *testing.T) {
 	const planted = "planted-secret-7f3a9c"
 	state := `{"version": 4, "serial": 3, "lineage": "l-1", "resources": [{"mode": "managed", "type": "aws_db_instance", "name": "db",
 		"provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
@@ -82,8 +84,12 @@ func TestLocalStateHasItsModificationTimeAndNoValues(t *testing.T) {
 		t.Fatal(reads[0].Err)
 	}
 	res := build(t, reads)
-	if len(res.Tables.Sources) != 1 || res.Tables.Sources[0].CollectedAt != "2026-03-02T07:15:00Z" {
-		t.Errorf("sources: %+v", res.Tables.Sources)
+	const readAt = "2026-11-25T12:00:00Z"
+	if len(res.Tables.Sources) != 1 || res.Tables.Sources[0].CollectedAt != readAt {
+		t.Errorf("sources: %+v, want the read time %s", res.Tables.Sources, readAt)
+	}
+	if !strings.Contains(res.Limits, stateAgeUnknown) || strings.Contains(res.Limits, stateAgeWritten) {
+		t.Errorf("limits: %s", res.Limits)
 	}
 	s, err := snapshot.Build(res.Tables, snapshot.BuildOptions{CreatedAt: opts.CollectedAt, Limits: res.Limits})
 	if err != nil {
@@ -99,7 +105,7 @@ func TestLocalStateHasItsModificationTimeAndNoValues(t *testing.T) {
 	if strings.Contains(string(out), planted) {
 		t.Error("an attribute or output value is in the snapshot")
 	}
-	if got := s.Manifest.SourcesSummary.OldestCollectedAt; got != "2026-03-02T07:15:00Z" {
+	if got := s.Manifest.SourcesSummary.OldestCollectedAt; got != readAt {
 		t.Errorf("oldest source %s", got)
 	}
 }

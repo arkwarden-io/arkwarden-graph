@@ -7,8 +7,8 @@ toolchain go1.27.5
 require (
 	github.com/arkwarden-io/arkwarden-import v0.1.3-0.20261212123142-2f0d47542d51
 	github.com/duckdb/duckdb-go/v2 v2.20001.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
-	github.com/parquet-go/parquet-go v0.33.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
+	github.com/parquet-go/parquet-go v0.33.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/sigstore/protobuf-specs v0.5.3-0.20261112181914-a84bc5ff572a
 	github.com/sigstore/sigstore v1.11.4
@@ -105,7 +105,7 @@ require (
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/parquet-go/bitpack v1.1.1 // indirect
 	github.com/parquet-go/jsonlite v1.5.7 // indirect
-	github.com/pierrec/lz4/v4 v4.1.33 // indirect
+	github.com/pierrec/lz4/v4 v4.1.35 // indirect
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/sassoftware/relic/v8 v8.2.0 // indirect

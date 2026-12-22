@@ -151,6 +151,49 @@ type Outcome struct {
 // OK reports whether the answer was reproduced.
 func (o Outcome) OK() bool { return len(o.Problems) == 0 }
 
+// checkStored checks where the cited query came from. An answer that names no stored query states
+// no version, hash or parameters. One that names a stored query this build has, at the version and
+// hash it cites, must be that file rendered with the cited parameters: the canonical SQL has to be
+// the answer's query. A stored query this build does not have, or has at another version, cannot be
+// checked: that is a note saying where the query came from was not verified, not a failed answer.
+func checkStored(ctx context.Context, sess Session, a snapshot.Answer, caps Caps, problem, note func(string, ...any)) {
+	if a.StoredQuery == "" {
+		if a.StoredQueryVersion != 0 || a.StoredQueryHash != "" || len(a.Parameters) > 0 {
+			problem("the answer names no stored query but states a stored query version, hash or parameters")
+		}
+		return
+	}
+	s, err := StoredQuery(a.StoredQuery)
+	if err != nil {
+		note("where the query came from was not verified: this build has no stored query %q", a.StoredQuery)
+		return
+	}
+	switch {
+	case s.Version == a.StoredQueryVersion && s.Hash != a.StoredQueryHash:
+		problem("stored query %s version %d has the hash %s in this build, the answer says %s", s.Name, s.Version, s.Hash, a.StoredQueryHash)
+		return
+	case s.Version != a.StoredQueryVersion && s.Hash == a.StoredQueryHash:
+		problem("stored query %s has the hash %s at version %d in this build, the answer says version %d", s.Name, s.Hash, s.Version, a.StoredQueryVersion)
+		return
+	case s.Version != a.StoredQueryVersion:
+		note("where the query came from was not verified: the answer cites version %d of stored query %s, and this build has version %d", a.StoredQueryVersion, s.Name, s.Version)
+		return
+	}
+	text, _, err := s.Render(a.Parameters)
+	if err != nil {
+		problem("the answer's parameters do not fit stored query %s: %v", s.Name, err)
+		return
+	}
+	res, err := sess.Query(ctx, text, caps)
+	if err != nil {
+		problem("stored query %s with the answer's parameters does not run: %v", s.Name, err)
+		return
+	}
+	if res.SQL != a.Query {
+		problem("the answer's query is not stored query %s version %d with its parameters", s.Name, s.Version)
+	}
+}
+
 // limitsDifferences names each part of the limits block that is not what the snapshot's manifest
 // states, in the order the block lists them. A list and its absence are the same (null, [] and a
 // missing key), as the answer's JSON writes them.
@@ -225,6 +268,9 @@ func Reverify(ctx context.Context, sess Session, m snapshot.Manifest, a snapshot
 	if got.Truncated != a.Truncated {
 		problem("the answer says truncated is %t, the query says %t", a.Truncated, got.Truncated)
 	}
+	if got.TruncatedBy != a.TruncatedBy {
+		problem("the answer says the result was cut by %q, the query says %q", a.TruncatedBy, got.TruncatedBy)
+	}
 	if got.Ordered != a.Ordered {
 		problem("the answer says ordered is %t, the query says %t", a.Ordered, got.Ordered)
 	}
@@ -235,6 +281,9 @@ func Reverify(ctx context.Context, sess Session, m snapshot.Manifest, a snapshot
 		}
 		problem("%s", msg)
 	}
+	checkStored(ctx, sess, a, caps, problem, func(format string, args ...any) {
+		out.Notes = append(out.Notes, fmt.Sprintf(format, args...))
+	})
 	// limits are the freshness and coverage claims a reader of the answer relies on; they are
 	// whatever the snapshot's manifest says, which is what Cite wrote when the answer was made
 	for _, d := range limitsDifferences(a.Limits, got.Limits) {

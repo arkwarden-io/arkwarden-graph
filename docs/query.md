@@ -126,7 +126,7 @@ Every answer is printed with, and `--json` returns, a record that matches [`sche
 
 ## Checking an answer
 
-`arkwarden-graph verify --answer answer.json` re-runs the cited query against the cited snapshot, under the answer's caps, and compares: the snapshot id, the dialect, the hash of the query, the row count, truncation, ordering and the result hash. The file may be the citation alone (`query --answer-out`) or the whole `--json` output. The snapshot is `--snapshot DIR`, or found by its id in `--snapshots` (default `.arkwarden-graph/snapshots`). It exits 0 if the answer is reproduced and 4 if not, listing each difference; a different engine version is a note, not a failure.
+`arkwarden-graph verify --answer answer.json` re-runs the cited query against the cited snapshot, under the answer's caps, and compares: the snapshot id, the dialect, the hash of the query, the row count, truncation, ordering, the result hash and the `limits` block (the oldest source, the failed sources, the status, what is covered and the limits text, which must be what the snapshot's manifest says). The file may be the citation alone (`query --answer-out`) or the whole `--json` output. The snapshot is `--snapshot DIR`, or found by its id in `--snapshots` (default `.arkwarden-graph/snapshots`). It exits 0 if the answer is reproduced and 4 if not, listing each difference; a different engine version is a note, not a failure.
 
 This checks an answer against a snapshot, not a snapshot against the world: a reproduced answer proves the query gave this result over this snapshot, and `snapshot verify` proves the snapshot is the one its manifest describes.
 

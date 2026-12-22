@@ -5,6 +5,7 @@ package query
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -150,11 +151,45 @@ type Outcome struct {
 // OK reports whether the answer was reproduced.
 func (o Outcome) OK() bool { return len(o.Problems) == 0 }
 
+// limitsDifferences names each part of the limits block that is not what the snapshot's manifest
+// states, in the order the block lists them. A list and its absence are the same (null, [] and a
+// missing key), as the answer's JSON writes them.
+func limitsDifferences(cited, actual snapshot.AnswerLimits) []string {
+	parts := []struct {
+		name          string
+		cited, actual any
+	}{
+		{"oldest_source", cited.OldestSource, actual.OldestSource},
+		{"failed_sources", cited.FailedSources, actual.FailedSources},
+		{"uncovered_types", nonNil(cited.UncoveredTypes), nonNil(actual.UncoveredTypes)},
+		{"status", cited.Status, actual.Status},
+		{"failed", failedOrEmpty(cited.Failed), failedOrEmpty(actual.Failed)},
+		{"covered", cited.Covered, actual.Covered},
+		{"note", cited.Note, actual.Note},
+	}
+	var out []string
+	for _, p := range parts {
+		c, _ := json.Marshal(p.cited)
+		g, _ := json.Marshal(p.actual)
+		if string(c) != string(g) {
+			out = append(out, fmt.Sprintf("limits.%s is %s, the snapshot says %s", p.name, c, g))
+		}
+	}
+	return out
+}
+
+func failedOrEmpty(f []snapshot.FailedSource) []snapshot.FailedSource {
+	if f == nil {
+		return []snapshot.FailedSource{}
+	}
+	return f
+}
+
 // Reverify runs the cited query again in a session over the cited snapshot,
 // under the caps the answer states (and the time limit given: how long an
 // answer may take is not part of it), and compares what it finds with what the
 // answer says: the snapshot, the query and its hash, the number of rows,
-// whether they were cut, and the hash of the result. The cited query goes
+// whether they were cut, the hash of the result, and the limits block. The cited query goes
 // through the dialect check again, like any other text.
 func Reverify(ctx context.Context, sess Session, m snapshot.Manifest, a snapshot.Answer, timeout time.Duration) (Outcome, error) {
 	var out Outcome
@@ -199,6 +234,11 @@ func Reverify(ctx context.Context, sess Session, m snapshot.Manifest, a snapshot
 			msg += " (the result was cut and the query has no ORDER BY, so which rows were kept is not fixed)"
 		}
 		problem("%s", msg)
+	}
+	// limits are the freshness and coverage claims a reader of the answer relies on; they are
+	// whatever the snapshot's manifest says, which is what Cite wrote when the answer was made
+	for _, d := range limitsDifferences(a.Limits, got.Limits) {
+		problem("%s", d)
 	}
 	if got.Engine != a.Engine {
 		out.Notes = append(out.Notes, fmt.Sprintf("the answer was made with %s; this is %s", a.Engine, got.Engine))

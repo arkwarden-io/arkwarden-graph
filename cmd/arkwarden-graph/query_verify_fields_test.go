@@ -64,8 +64,8 @@ func TestVerifyAnswerFieldsEachTamperFails(t *testing.T) {
 			t.Fatal(err)
 		}
 		code, out, _ := runCLI(t, "verify", "--answer", file, "--snapshot", estate)
-		switch {
-		case c.name == "stored_query name":
+		switch c.name {
+		case "stored_query name":
 			if code != 4 {
 				t.Errorf("%s: exit %d, want 4:\n%s", c.name, code, out)
 			}

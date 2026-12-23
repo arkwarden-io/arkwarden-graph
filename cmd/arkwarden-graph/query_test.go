@@ -16,7 +16,7 @@ import (
 
 var estate = filepath.Join("..", "..", "internal", "snapshot", "testdata", "golden", "estate")
 
-const estateID = "ea76ef62542f2c71df3fc82144d1c3b0c7de414115c126e439e0671bb8c9cc6c"
+const estateID = "3ab2a5e135a6e1d18a8157036673ba480ea6a6426a3a58f1fc943ab537cefb11"
 
 func runCLI(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
@@ -138,7 +138,7 @@ func TestQueryJSONThenVerify(t *testing.T) {
 
 	// Without --snapshot the snapshot is looked up by its id in a folder of snapshots.
 	root := filepath.Join(dir, "snapshots")
-	if err := os.CopyFS(filepath.Join(root, "20261125T101500Z-ea76ef62542f"), os.DirFS(estate)); err != nil {
+	if err := os.CopyFS(filepath.Join(root, "20261125T101500Z-3ab2a5e135a6"), os.DirFS(estate)); err != nil {
 		t.Fatal(err)
 	}
 	if code, _, errs := runCLI(t, "verify", "--answer", file, "--snapshots", root); code != 0 {

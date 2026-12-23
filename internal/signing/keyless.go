@@ -4,6 +4,7 @@
 package signing
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -63,7 +64,7 @@ func SignKeyless(ctx context.Context, dir string, k Keyless, force bool) error {
 		if err != nil {
 			return nil, err
 		}
-		pb, err := sign.Bundle(&sign.PlainData{Data: manifest}, kp, opts)
+		pb, err := sign.Bundle(&sign.PlainData{DataReader: bytes.NewReader(manifest)}, kp, opts)
 		if err != nil {
 			return nil, fmt.Errorf("keyless signing: %w", err)
 		}

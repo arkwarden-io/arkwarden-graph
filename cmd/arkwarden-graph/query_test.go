@@ -16,7 +16,7 @@ import (
 
 var estate = filepath.Join("..", "..", "internal", "snapshot", "testdata", "golden", "estate")
 
-const estateID = "3ab2a5e135a62c71df3fc82144d1c3b0c7de414115c126e439e0671bb8c9cc6c"
+const estateID = "3ab2a5e135a6e1d18a8157036673ba480ea6a6426a3a58f1fc943ab537cefb11"
 
 func runCLI(t *testing.T, args ...string) (code int, stdout, stderr string) {
 	t.Helper()

@@ -24,7 +24,7 @@ func TestQueryWithoutTheEngine(t *testing.T) {
 	if code != 1 || out.Len() != 0 {
 		t.Fatalf("exit %d, stdout %q", code, out.String())
 	}
-	for _, want := range []string{"query engine not built in (noduckdb build)", "CREATE TABLE nodes AS SELECT * FROM read_parquet(", "nodes.parquet", "WITH RECURSIVE targets", "'module.network'", "ea76ef62542f"} {
+	for _, want := range []string{"query engine not built in (noduckdb build)", "CREATE TABLE nodes AS SELECT * FROM read_parquet(", "nodes.parquet", "WITH RECURSIVE targets", "'module.network'", "3ab2a5e135a6"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("stderr lacks %q:\n%s", want, got)
 		}
@@ -34,7 +34,7 @@ func TestQueryWithoutTheEngine(t *testing.T) {
 func TestVerifyAnswerWithoutTheEngine(t *testing.T) {
 	var out, errb bytes.Buffer
 	file := filepath.Join(t.TempDir(), "a.json")
-	answer := `{"snapshot_id": "ea76ef62542f2c71df3fc82144d1c3b0c7de414115c126e439e0671bb8c9cc6c", "query": "SELECT 1"}`
+	answer := `{"snapshot_id": "3ab2a5e135a62c71df3fc82144d1c3b0c7de414115c126e439e0671bb8c9cc6c", "query": "SELECT 1"}`
 	if err := os.WriteFile(file, []byte(answer), 0o644); err != nil {
 		t.Fatal(err)
 	}

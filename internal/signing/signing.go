@@ -302,7 +302,7 @@ func SignWithKey(dir, keyFile string, password []byte, force bool) error {
 		return fmt.Errorf("--key %s: %w", filepath.Base(keyFile), err)
 	}
 	return signManifest(dir, force, func(manifest []byte) (*protobundle.Bundle, error) {
-		return sign.Bundle(&sign.PlainData{Data: manifest}, kp, sign.BundleOptions{})
+		return sign.Bundle(&sign.PlainData{DataReader: bytes.NewReader(manifest)}, kp, sign.BundleOptions{})
 	})
 }
 

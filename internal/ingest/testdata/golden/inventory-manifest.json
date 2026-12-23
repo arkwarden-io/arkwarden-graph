@@ -1,7 +1,7 @@
 {
   "format": "arkwarden-graph/snapshot/v1",
   "format_minor": 3,
-  "snapshot_id": "1b646eccbb1a0ac429e5c65ae5c3f15031486d9390920d0e1e353acba8953134",
+  "snapshot_id": "19b04c3a34e03b09507b2966e26ff81268b87f55617c553773bb9463a0852e76",
   "parent_id": "",
   "label": "fixture",
   "created_at": "2026-11-25T12:00:00Z",
@@ -14,21 +14,21 @@
     {
       "name": "edges",
       "file": "edges.parquet",
-      "sha256": "a8b6749ccb57e4d2ee6e2a6f4c62ec801190d8812356ae14ebba86fbd46c4146",
+      "sha256": "afb88e3e3feb36dbc99f6cc3b0160936ce6b6cc2f06e7fc8c6db825c565e5f18",
       "rows": 66,
       "schema": "arkwarden-graph/edge/v1"
     },
     {
       "name": "nodes",
       "file": "nodes.parquet",
-      "sha256": "29092fa1651c881049efafd5d8e5c78094c936cf23f6c1ea9e0d2d55a936fbe6",
+      "sha256": "34b1d12d4bf6d5767c30fea2ac2e2c779e0a162351b009775ba854ef4b09dbaf",
       "rows": 48,
       "schema": "arkwarden-graph/node/v1"
     },
     {
       "name": "sources",
       "file": "sources.parquet",
-      "sha256": "b8f807b7e24cb4d3c63b42d2805d3473f66b515f626dadb229fc2891bb336c62",
+      "sha256": "46a5d2b1bf0c75641fe33c69214e4fddb2347b28ea1f75f95d45de37919e8043",
       "rows": 8,
       "schema": "arkwarden-graph/source/v1"
     }

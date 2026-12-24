@@ -6,7 +6,7 @@ Only the latest release gets security fixes: a fix comes in a new release, not a
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately, and don't open a public issue. Use GitHub's private vulnerability reporting: [report a vulnerability](https://github.com/arkwarden-io/arkwarden-graph/security/advisories/new) (the repository's **Security → Report a vulnerability**), or email [contact@arkwarden.io](mailto:contact@arkwarden.io).
+Please report vulnerabilities privately, and don't open a public issue. Use GitHub's private vulnerability reporting: [report a vulnerability](https://github.com/arkwarden-io/arkwarden-graph/security/advisories/new) (the repository's **Security → Report a vulnerability**), or email [security@arkwarden.io](mailto:security@arkwarden.io).
 
 Include the affected version or commit, how to reproduce the issue, and its impact.
 
@@ -31,6 +31,17 @@ date pass quietly.
 
 How a security fix is released without waiting for the normal cadence is in
 [EMERGENCY-RELEASE.md](EMERGENCY-RELEASE.md).
+
+## Safe harbour
+
+If you make a good-faith effort to follow this policy while researching a vulnerability, we will not
+pursue or support legal action against you, and we will work with you to understand and resolve the issue
+quickly. Good faith means: only test against your own repositories, state files and cloud accounts, do
+not access, modify or retain data that is not yours, give us reasonable time to fix before public
+disclosure, and stop as soon as you have enough to write the report. If you are unsure whether something
+is in bounds, ask first at <security@arkwarden.io>. Asking is always in bounds.
+
+This is not a bug-bounty programme; we pay no monetary rewards.
 
 ## Scope
 

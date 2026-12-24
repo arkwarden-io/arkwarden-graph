@@ -1,6 +1,6 @@
 # Security
 
-What ArkWarden Graph protects, from what, and where it stops. The rules are the red lines in [AGENTS.md](../AGENTS.md); a break of one is a vulnerability under [SECURITY.md](../SECURITY.md), which also says how to report one privately.
+What ArkWarden Graph protects, from what, and where it stops. The rules are the red lines in [AGENTS.md](../AGENTS.md); a break of one is a vulnerability under [SECURITY.md](../SECURITY.md), which also says how to report one privately and gives the safe harbour for good-faith research.
 
 ## What it protects
 

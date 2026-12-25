@@ -287,3 +287,15 @@
 - SELECT array_agg(DISTINCT getenv('HOME')) FROM nodes
 - SELECT string_agg(name, getenv('HOME')) FROM nodes
 - SELECT count(*) FILTER (WHERE getenv('HOME') = 'x') FROM nodes
+
+# List and struct literals and the SQL spellings of trim and substring, which
+# the parser writes as function calls.
++ SELECT [1, 2]
++ SELECT [1, 2][1]
++ SELECT {'a': 1}
++ SELECT * FROM unnest([1, 2])
++ SELECT node_id FROM nodes WHERE kind IN (SELECT unnest(['aws_s3_bucket', 'aws_iam_role']))
++ SELECT trim(BOTH 'a' FROM 'aba'), trim(LEADING 'a' FROM 'ab'), trim(TRAILING 'b' FROM 'ab')
++ SELECT substring('abc' FROM 1 FOR 2)
+- SELECT [getenv('HOME')]
+- SELECT main.read_text('/etc/passwd')

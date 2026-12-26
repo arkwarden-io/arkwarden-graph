@@ -54,6 +54,8 @@ make test
 
 ## Documentation
 
+The [guide on arkwarden.io](https://arkwarden.io/docs/graph?utm_source=github-readme&utm_campaign=graph) shows how to use it; the [product page](https://arkwarden.io/products/graph?utm_source=github-readme&utm_campaign=graph) says what it answers.
+
 [Quickstart](docs/quickstart.md), [snapshot format](docs/snapshot-format.md), [SQL dialect](docs/sql-dialect.md), [MCP server](docs/mcp.md), [security](docs/security.md) and [permissions](docs/permissions.md), with the pages on [state](docs/state.md), [inventory](docs/inventory.md), [signing](docs/signing.md), [export](docs/export.md) and [architecture](docs/architecture.md).
 
 ## Contributing

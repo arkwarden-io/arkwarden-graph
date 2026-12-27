@@ -14,12 +14,16 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # release.yml runs it on the tagged commit and signs nothing until it passes.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: in a called run that is the caller's name, and the
+  # release would wait for its own group.
+  group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

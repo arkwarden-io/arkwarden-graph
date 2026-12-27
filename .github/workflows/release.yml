@@ -27,9 +27,15 @@ jobs:
     with:
       version: ${{ github.ref_name }}
 
+  # The tag can name any commit, so its tests run here rather than being looked
+  # up from an earlier run.
+  tests:
+    name: tests
+    uses: ./.github/workflows/test.yml
+
   sign:
     name: sign and attest
-    needs: build
+    needs: [build, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -252,6 +252,11 @@ type builder struct {
 	missing    int
 	raw        map[string]rawID
 	preHashed  map[string]bool
+	// addresses are the addresses and module paths the states named.
+	addresses []string
+	// secretKeys are the instance keys clearKeys withheld, in lower case, as
+	// the address wrote them and unquoted. No tag may hold one.
+	secretKeys []string
 	mismatched map[string]bool
 
 	// trust is what the trust policies of roles held (see addTrust).
@@ -341,6 +346,8 @@ func rank(c string) int {
 // addDocument adds the source, the state root and a node for each instance
 // and module call of d.
 func (b *builder) addDocument(d tfstate.Document) *docState {
+	d, keys := clearKeys(d)
+	b.secretKeys = append(b.secretKeys, keys...)
 	loc := Sanitise(d.Source)
 	s := &docState{
 		doc: d, loc: loc, source: b.sourceID(loc),
@@ -386,6 +393,8 @@ func (b *builder) addDocument(d tfstate.Document) *docState {
 	for _, in := range instances {
 		n := b.instanceNode(s, in)
 		b.addNode(n)
+		// Kept for duplicates too: a tag may name any address of a state.
+		b.addresses = append(b.addresses, in.Address, in.Module)
 		s.byAddress[in.Address] = append(s.byAddress[in.Address], n.NodeID)
 		k := keyless(in.Address)
 		s.byKeyless[k] = append(s.byKeyless[k], n.NodeID)
@@ -411,6 +420,48 @@ func (b *builder) addDocument(d tfstate.Document) *docState {
 	}
 	b.sources[srcIndex].DocumentSHA256 = b.digest(s)
 	return s
+}
+
+// clearKeys is d with each instance key that is, or holds, a credential or a
+// URL with a query string replaced, in addresses and module paths, by a
+// numbered marker. The same key has the same marker, so instances stay apart
+// and a module's resources stay together. It also returns what it replaced
+// (see builder.secretKeys). The document given is left as it was.
+func clearKeys(d tfstate.Document) (tfstate.Document, []string) {
+	var keys []string
+	markers := map[string]string{}
+	cleared := func(address string) string {
+		return quotedKey.ReplaceAllStringFunc(address, func(m string) string {
+			k := m[1 : len(m)-1]
+			written := strings.Trim(k, `"`)
+			if u, err := strconv.Unquote(k); err == nil {
+				k = u
+			}
+			if !credentialLike(k) {
+				return m
+			}
+			if markers[k] == "" {
+				keys = append(keys, strings.ToLower(k), strings.ToLower(written))
+				markers[k] = `["(withheld ` + strconv.Itoa(len(markers)+1) + `)"]`
+			}
+			return markers[k]
+		})
+	}
+	d.Instances = slices.Clone(d.Instances)
+	for i, in := range d.Instances {
+		d.Instances[i].Address, d.Instances[i].Module = cleared(in.Address), cleared(in.Module)
+	}
+	d.RemoteStates = slices.Clone(d.RemoteStates)
+	for i, r := range d.RemoteStates {
+		d.RemoteStates[i].Address = cleared(r.Address)
+	}
+	return d, keys
+}
+
+// holdsSecretKey says v holds, in any case, an instance key that was withheld.
+func (b *builder) holdsSecretKey(v string) bool {
+	l := strings.ToLower(v)
+	return slices.ContainsFunc(b.secretKeys, func(k string) bool { return strings.Contains(l, k) })
 }
 
 // parentCall is the module path a module call is in.

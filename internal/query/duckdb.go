@@ -30,9 +30,11 @@ func (duck) Name() string { return "duckdb" }
 
 // session is one locked DuckDB database over one snapshot.
 type session struct {
-	db     *sql.DB
-	tmp    string // the private database file's folder, until it is deleted
-	engine string // "duckdb 2.0.1"
+	// headroom is how much the process may grow while a query runs.
+	headroom uint64
+	db       *sql.DB
+	tmp      string // the private database file's folder, until it is deleted
+	engine   string // "duckdb 2.0.1"
 }
 
 // Open loads the snapshot into tables and locks the session. The order is the
@@ -165,6 +167,11 @@ func (s *session) load(ctx context.Context, dir string, m snapshot.Manifest, o O
 		return err
 	}
 	s.engine = "duckdb " + strings.TrimPrefix(version, "v")
+	var limit string
+	if err := s.db.QueryRowContext(ctx, "SELECT current_setting('memory_limit')").Scan(&limit); err != nil {
+		return err
+	}
+	s.headroom = headroom(limit)
 	return nil
 }
 
@@ -242,6 +249,8 @@ func (s *session) Query(ctx context.Context, q string, c Caps) (*Result, error) 
 	c = c.WithDefaults()
 	ctx, cancel := context.WithTimeout(ctx, c.Timeout)
 	defer cancel()
+	release := boundMemory(s.headroom)
+	defer release()
 	canon, ordered, err := s.canonical(ctx, q)
 	if err != nil {
 		return nil, err

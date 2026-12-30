@@ -66,6 +66,11 @@ jobs:
           else
             go test ./...
           fi
+      - name: Test the memory bound
+        # It measures the memory of the process, which the race detector changes,
+        # so it is left out of the race build above.
+        if: runner.os == 'Linux'
+        run: go test -run '^TestStringGrowthIsBounded$' ./internal/query
       - name: Check the libraries the binary links
         if: runner.os == 'Linux'
         run: |

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -284,7 +285,7 @@ func runVerifyTop(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "arkwarden-graph verify: the signature flags check a snapshot folder; run verify on the folder without --answer")
 		return exitUsage
 	}
-	a, err := readAnswer(*answer)
+	a, shown, err := readAnswer(*answer)
 	if err != nil {
 		fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 		return exitFailed
@@ -314,6 +315,9 @@ func runVerifyTop(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "arkwarden-graph verify: %v\n", err)
 		return exitFailed
 	}
+	if p := shown.problem(a); p != "" {
+		res.Problems = append(res.Problems, p)
+	}
 	switch {
 	case *asJSON:
 		writeJSON(stdout, struct {
@@ -341,30 +345,61 @@ func runVerifyTop(args []string, stdout, stderr io.Writer) int {
 	return exitOK
 }
 
+// shownResult is the columns and rows a `query --json` file holds beside its
+// citation. A citation on its own has none.
+type shownResult struct {
+	columns, rows json.RawMessage
+}
+
+// problem says how the columns and rows of the file differ from what the
+// citation's result_hash covers, "" if they do not or there are none.
+func (s shownResult) problem(a snapshot.Answer) string {
+	if s.columns == nil && s.rows == nil {
+		return ""
+	}
+	var columns []string
+	var rows [][]any
+	dec := json.NewDecoder(bytes.NewReader(s.rows))
+	dec.UseNumber() // a large integer keeps every digit
+	if json.Unmarshal(s.columns, &columns) != nil || dec.Decode(&rows) != nil {
+		return "the columns and rows in the file are not a result"
+	}
+	hash, err := query.ResultHash(columns, rows, a.Ordered)
+	if err != nil || hash != a.ResultHash || len(rows) != a.RowCount {
+		return "the columns and rows in the file are not the result the answer cites"
+	}
+	return ""
+}
+
 // readAnswer reads an answer file: the citation itself, or the JSON that
-// `query --json` prints, which holds it under "answer".
-func readAnswer(path string) (snapshot.Answer, error) {
+// `query --json` prints, which holds it under "answer" beside the result.
+func readAnswer(path string) (snapshot.Answer, shownResult, error) {
+	var a snapshot.Answer
+	var shown shownResult
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return snapshot.Answer{}, err
+		return a, shown, err
 	}
-	var wrapped struct {
-		Answer *snapshot.Answer `json:"answer"`
+	// A map, so that the members are matched by their exact names, as other
+	// readers of the file match them.
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return a, shown, fmt.Errorf("%s: not JSON: %w", path, err)
 	}
-	if err := json.Unmarshal(raw, &wrapped); err != nil {
-		return snapshot.Answer{}, fmt.Errorf("%s: not JSON: %w", path, err)
+	shown = shownResult{doc["columns"], doc["rows"]}
+	if wrapped := doc["answer"]; wrapped != nil && string(wrapped) != "null" {
+		if err := json.Unmarshal(wrapped, &a); err != nil {
+			return a, shown, fmt.Errorf("%s: not an answer: %w", path, err)
+		}
+		return a, shown, nil
 	}
-	if wrapped.Answer != nil {
-		return *wrapped.Answer, nil
-	}
-	var a snapshot.Answer
 	if err := json.Unmarshal(raw, &a); err != nil {
-		return a, fmt.Errorf("%s: not an answer: %w", path, err)
+		return a, shown, fmt.Errorf("%s: not an answer: %w", path, err)
 	}
 	if a.SnapshotID == "" || a.Query == "" {
-		return a, fmt.Errorf("%s: not an answer: it names no snapshot and no query", path)
+		return a, shown, fmt.Errorf("%s: not an answer: it names no snapshot and no query", path)
 	}
-	return a, nil
+	return a, shown, nil
 }
 
 // findSnapshot looks in a folder of snapshots for the one with this id. A

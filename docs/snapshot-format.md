@@ -30,6 +30,8 @@ The folder is named by the creation time (UTC) and the first twelve characters o
 | `coverage` | the clouds, accounts and types the snapshot covers, and the sources that failed with their reasons |
 | `limits` | plain text of what the snapshot cannot tell you |
 
+`verify` also requires `status` to be `ok`, `partial` or `failed`, `created_at` and the dates of `sources_summary` to be RFC 3339, and the other text of the manifest to hold no control or format characters. The writer replaces such characters with spaces.
+
 ## The tables
 
 Three Parquet files, each row described by a schema ([schemas/README.md](../schemas/README.md)):

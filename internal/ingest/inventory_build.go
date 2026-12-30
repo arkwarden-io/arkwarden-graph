@@ -848,6 +848,7 @@ func (b *builder) notInInventory() int {
 // redaction says which tag keys were dropped, and whether all were.
 func (b *builder) redaction(t snapshot.Tables) snapshot.Redaction {
 	keys := append(b.tagFilter.DroppedKeys(), b.hashedTagFilter.DroppedKeys()...)
+	keys = slices.DeleteFunc(keys, b.holdsSecretKey)
 	all := b.o.DropAllTags
 	upstream := 0
 	for _, inv := range b.inventories {

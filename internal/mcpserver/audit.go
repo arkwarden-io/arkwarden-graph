@@ -176,6 +176,11 @@ func handle[In, Out any](s *server, tool string, logic func(context.Context, In)
 			var zero Out
 			return nil, zero, fmt.Errorf("the call was not recorded in the audit log, so its result is withheld: %w", werr)
 		}
+		if err != nil {
+			// An engine error quotes row values, so it is untrusted text
+			// like a result.
+			err = errors.New(DataNotice + " Error: " + query.StripInvisible(err.Error()))
+		}
 		return nil, out, err
 	}
 }

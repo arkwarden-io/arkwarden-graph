@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -105,6 +106,13 @@ func (b *builder) hashField(id, field, v string) string {
 // Name = main) is dropped with them, before they are cleared. Node IDs are
 // not changed: a diff joins on them.
 func (b *builder) redactTables(t snapshot.Tables) snapshot.Tables {
+	// With or without the flags, and once every state has been read: any
+	// node's tag may hold a key withheld from an address.
+	if len(b.secretKeys) > 0 {
+		for i, n := range t.Nodes {
+			t.Nodes[i].Tags = b.dropNamed(n.Tags, b.holdsSecretKey)
+		}
+	}
 	if b.key == nil && !b.o.DropAddresses {
 		return t
 	}
@@ -118,12 +126,15 @@ func (b *builder) redactTables(t snapshot.Tables) snapshot.Tables {
 		for _, s := range t.Sources {
 			states[s.SourceID] = s.Kind == snapshot.SourceState
 		}
+		// Before any address is cleared: a tag may name another node's.
+		addresses := newAddressSet(b.addresses, t.Nodes)
 		for i, n := range t.Nodes {
 			name := ""
 			if n.Kind == snapshot.KindResource && states[n.SourceID] {
 				name = n.Name
 			}
 			n.Tags = b.dropAddressTags(n.Tags, n.Address, n.Module, name)
+			n.Tags = b.dropNamed(n.Tags, addresses.in)
 			n.Address, n.Module = "", ""
 			switch {
 			case n.Kind == snapshot.KindModuleCall:
@@ -264,6 +275,67 @@ func (b *builder) dropAddressTags(tags map[string]string, address, module, name 
 		return tags
 	}
 	if len(kept) == 0 {
+		return nil
+	}
+	return kept
+}
+
+// addressSet is every address and module path of a build, with and without
+// instance keys, in lower case, sorted, and with none that begins with
+// another: the shorter one finds whatever the longer would.
+type addressSet []string
+
+func newAddressSet(addresses []string, nodes []snapshot.Node) addressSet {
+	all := slices.Clone(addresses)
+	for _, n := range nodes {
+		all = append(all, n.Address, n.Module)
+	}
+	var forms []string
+	for _, a := range all {
+		for _, f := range []string{a, keyless(a)} {
+			if f != "" {
+				forms = append(forms, strings.ToLower(f))
+			}
+		}
+	}
+	sort.Strings(forms)
+	var set addressSet
+	for _, f := range forms {
+		if len(set) == 0 || !strings.HasPrefix(f, set[len(set)-1]) {
+			set = append(set, f)
+		}
+	}
+	return set
+}
+
+// in says v holds an address of the set, in any case. Where one starts at a
+// position it is the greatest of the set that sorts at or before the rest of v.
+func (s addressSet) in(v string) bool {
+	l := strings.ToLower(v)
+	for i := range len(l) {
+		j, found := slices.BinarySearch(s, l[i:])
+		if found || j > 0 && strings.HasPrefix(l[i:], s[j-1]) {
+			return true
+		}
+	}
+	return false
+}
+
+// dropNamed returns tags less those whose key or value named says names
+// something hidden. They are counted with the other dropped tags.
+func (b *builder) dropNamed(tags map[string]string, named func(string) bool) map[string]string {
+	kept := make(map[string]string, len(tags))
+	for k, v := range tags {
+		if named(k) || named(v) {
+			b.tagsDropped++
+			continue
+		}
+		kept[k] = v
+	}
+	switch len(kept) {
+	case len(tags):
+		return tags
+	case 0:
 		return nil
 	}
 	return kept

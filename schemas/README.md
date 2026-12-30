@@ -7,7 +7,7 @@ They are a copy of the `graph/` schemas of the open [ArkWarden Schema](https://g
 | Schema | Describes |
 | --- | --- |
 | [`snapshot-v1.schema.json`](snapshot-v1.schema.json) | `manifest.json`: the format version, the snapshot id (a content hash), the parent, the label, the hash and row count of every table, the redaction mode and what was covered |
-| [`node-v1.schema.json`](node-v1.schema.json) | A row of `nodes.parquet`: a resource, module call, state root, account or placeholder, with identifiers and no attribute values |
+| [`node-v1.schema.json`](node-v1.schema.json) | A row of `nodes.parquet`: a resource, module call, state root, account or placeholder, with identifiers and tags, and no other resource settings |
 | [`edge-v1.schema.json`](edge-v1.schema.json) | A row of `edges.parquet`: a typed link between two nodes, with its confidence and basis |
 | [`source-v1.schema.json`](source-v1.schema.json) | A row of `sources.parquet`: where facts came from, and when |
 | [`answer-v1.schema.json`](answer-v1.schema.json) | The citation record of an answer: the query, the snapshot, the result hash and the limits |

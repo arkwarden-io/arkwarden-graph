@@ -26,7 +26,7 @@ This part is written (`internal/snapshot`). A snapshot is one immutable folder, 
 - `edges.parquet`: typed links between nodes (`depends_on`, `contained_in`, `defined_in`, `reads_state_of`, `can_assume`, `can_read`, `can_write`), each with a confidence (`observed`, `computed` or `inferred`) and a short basis. An edge reads from refers to, or depends on, to.
 - `sources.parquet`: where each row came from, and when.
 
-No attribute values are stored. Tags are the one value kept, after the secret detectors. The JSON Schemas of the five documents (`snapshot`, `node`, `edge`, `source`, `answer`) are published under `schemas/` (Apache-2.0), and the tests validate the written manifest and every row against them.
+A snapshot keeps identifiers (type, ID, ARN, name, Terraform address, account, region), tags or labels, and how resources connect. It keeps no other resource settings and no output values. Tags that look like secrets are dropped by pattern matching, which cannot catch every secret. The JSON Schemas of the five documents (`snapshot`, `node`, `edge`, `source`, `answer`) are published under `schemas/` (Apache-2.0), and the tests validate the written manifest and every row against them.
 
 **Content-addressed.** The snapshot id is the SHA-256 of the manifest with its `snapshot_id` member removed, written in canonical form (member names sorted, no white space). The manifest holds the SHA-256 of every table file, so a change to any byte of any file changes the id. `created_at` is part of the hash and is passed to the writer instead of read from the clock.
 

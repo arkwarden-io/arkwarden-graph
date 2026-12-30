@@ -47,7 +47,7 @@ This is not a bug-bounty programme; we pay no monetary rewards.
 
 The tool's red lines are security properties, so a break of one is a vulnerability. In scope, for example:
 
-- A secret value, or an attribute value, reaching a snapshot, the logs or an answer.
+- A secret value, an output value, or a resource setting other than identifiers and tags, reaching a snapshot, the logs or an answer.
 - The tool writing to a cloud, a Terraform state or a backend, or holding, printing or sending anyone's credentials.
 - A read-only query, or an MCP tool, changing a file, running a statement outside the restricted dialect, or exceeding its row cap.
 - A network call to anything but a backend the user named, or any telemetry.

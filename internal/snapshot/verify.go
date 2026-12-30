@@ -12,7 +12,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -187,6 +189,7 @@ func load(dir string) (*Loaded, VerifyResult, []byte) {
 	if m.ParentID != "" && !hexID.MatchString(m.ParentID) {
 		fail("%s: parent_id is not a snapshot id", ManifestFile)
 	}
+	manifestText(m, fail)
 	id, err := ManifestID(raw)
 	if err != nil {
 		fail("%s: %v", ManifestFile, err)
@@ -277,6 +280,77 @@ func load(dir string) (*Loaded, VerifyResult, []byte) {
 		files[info.File] = data[info.Name]
 	}
 	return &Loaded{Dir: dir, Manifest: m, Tables: t, ManifestRaw: raw, files: files}, res, raw
+}
+
+// manifestText holds the manifest's other text to what this package writes.
+// Readers repeat it, to a terminal and to an agent as its instructions, and
+// whoever made the folder chose it: the status is one of the three, the times
+// are RFC 3339 and the rest has no control or format character. No value is
+// repeated in a problem.
+func manifestText(m Manifest, fail func(string, ...any)) {
+	switch m.Status {
+	case StatusOK, StatusPartial, StatusFailed:
+	default:
+		fail("%s: status is not ok, partial or failed", ManifestFile)
+	}
+	for _, t := range []struct {
+		name, value string
+		optional    bool
+	}{
+		{"created_at", m.CreatedAt, false},
+		{"oldest_collected_at", m.SourcesSummary.OldestCollectedAt, true},
+		{"newest_collected_at", m.SourcesSummary.NewestCollectedAt, true},
+	} {
+		if t.optional && t.value == "" {
+			continue
+		}
+		if _, err := time.Parse(time.RFC3339, t.value); err != nil {
+			fail("%s: %s is not an RFC 3339 time", ManifestFile, t.name)
+		}
+	}
+	mapText(&m, func(s string) string {
+		if UnsafeText(s) {
+			fail("%s: a text field holds a control or format character", ManifestFile)
+		}
+		return s
+	})
+}
+
+// mapText passes each free text of a manifest through f and keeps what it
+// returns. Slices are copied first, so the caller's rows are left as they were.
+func mapText(m *Manifest, f func(string) string) {
+	m.Tool.Name, m.Tool.Version = f(m.Tool.Name), f(m.Tool.Version)
+	m.Limits = f(m.Limits)
+	m.Redaction.HashAlgorithm = f(m.Redaction.HashAlgorithm)
+	m.Redaction.KeyFingerprint = f(m.Redaction.KeyFingerprint)
+	for _, list := range []*[]string{&m.Redaction.TagKeysDropped, &m.Coverage.Clouds, &m.Coverage.Accounts, &m.Coverage.Types} {
+		*list = slices.Clone(*list)
+		for i, s := range *list {
+			(*list)[i] = f(s)
+		}
+	}
+	m.Coverage.FailedSources = slices.Clone(m.Coverage.FailedSources)
+	for i, s := range m.Coverage.FailedSources {
+		m.Coverage.FailedSources[i] = FailedSource{SourceID: f(s.SourceID), Status: f(s.Status), Reason: f(s.Reason)}
+	}
+	kinds := make(map[string]int, len(m.SourcesSummary.ByKind))
+	for k, n := range m.SourcesSummary.ByKind {
+		kinds[f(k)] += n
+	}
+	m.SourcesSummary.ByKind = kinds
+}
+
+// printableText is s without what UnsafeText looks for.
+func printableText(s string) string {
+	if !UnsafeText(s) {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(s, " "))
 }
 
 // unlistedTables reports each .parquet file in dir that the manifest does not

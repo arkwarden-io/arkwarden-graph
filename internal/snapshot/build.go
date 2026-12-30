@@ -99,6 +99,10 @@ func Build(in Tables, opts BuildOptions) (*Snapshot, error) {
 		m.Status = StatusPartial
 	}
 
+	// A name or an error from a cloud or a state may reach the manifest's
+	// text; Verify refuses control and format characters there.
+	mapText(&m, printableText)
+
 	// The id hashes the manifest as it will be written, without the id.
 	unsigned, err := marshalManifest(m)
 	if err != nil {

@@ -28,7 +28,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts fit together.
 
 ## Red lines
 
-- No secret values, and no attribute values, are ever stored in a snapshot.
+- A snapshot keeps each resource's type, ID, ARN, name, Terraform address, account, region and tags (labels on Google Cloud), and how resources connect. It keeps no other resource settings and no output values. Tags that look like secrets are dropped, but this is pattern matching and cannot catch every secret.
 - Read-only: it never writes to the cloud or to Terraform state.
 - It uses your own credentials, from your environment, and never prints, stores or sends them.
 - No network calls except to the backends you name. No telemetry.

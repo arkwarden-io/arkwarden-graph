@@ -67,7 +67,7 @@ If any inventory file could not be read, nothing is marked `missing`: the one th
 
 `missing` says the resource was not in the listing when the inventory was made (its time is in `sources`). A resource created after the inventory also shows as missing, so build the inventory and the state close together. A listing ArkWarden Import made with filters drops resources before they are counted; since ArkWarden Import records the kinds of filter and the types it listed in full (see its `docs/export.md`), such a listing marks nothing missing. Use inventories of whole scopes.
 
-**`drifted` is not a status.** Whether a live resource differs from its state needs the resource's attributes on both sides, and a snapshot never holds an attribute value. Comparing only tags would call a resource drifted when the cloud added a tag or a provider's default tags differ, and say nothing of the rest, so the format does not offer it. Use `terraform plan`, or `ArkWarden Import drift`, for that.
+**`drifted` is not a status.** Whether a live resource differs from its state needs the resource's settings on both sides, and a snapshot does not hold them. Comparing only tags would call a resource drifted when the cloud added a tag or a provider's default tags differ, and say nothing of the rest, so the format does not offer it. Use `terraform plan`, or `ArkWarden Import drift`, for that.
 
 ## Edges
 
@@ -83,7 +83,7 @@ AWS ARNs name no parent, so they get `catalogue_child` edges only. A Google ID n
 
 ## What a snapshot keeps
 
-The same as for state: identifiers and tags, and no attribute value. From an inventory it keeps the resource's type, ID, ARN or path, account, region, name, status and tags, and, from an OCSF inventory, the address, module address and root of an import.
+The same as for state: identifiers and tags, and no other resource settings. From an inventory it keeps the resource's type, ID, ARN or path, account, region, name, status and tags, and, from an OCSF inventory, the address, module address and root of an import.
 
 - **IDs.** A resource whose ID, or ARN, has or holds the format of a credential, or is a URL with a user name, a password or a query parameter, is left out, and `limits` counts them. It cannot be told from another thing without its ID.
 - **Names, addresses and roots** that look like credentials are dropped; the node stays. A root is a location, so it goes through the same filter as a state's.

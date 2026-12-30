@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -205,6 +206,16 @@ func (w *walker) walkMap(t map[string]any) error {
 	return nil
 }
 
+// cteName is what a WITH clause may call a table.
+var cteName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// systemName says a name is of the kind the engine gives its own catalog and
+// settings views.
+func systemName(name string) bool {
+	l := strings.ToLower(name)
+	return slices.ContainsFunc([]string{"duckdb_", "pg_", "sqlite_", "pragma_"}, func(p string) bool { return strings.HasPrefix(l, p) })
+}
+
 // walkCTEMap walks the definitions of a WITH clause and returns the names it
 // brought into scope, which the caller takes out again. A definition sees the
 // names before it, and its own only if it is recursive; the rest of the node
@@ -227,10 +238,16 @@ func (w *walker) walkCTEMap(cm any) (pushed []string, err error) {
 	}
 	for _, e := range entries {
 		em, ok := e.(map[string]any)
-		name := strings.ToLower(str(em["key"]))
+		name := str(em["key"])
 		if !ok || name == "" {
 			return pushed, reject("a WITH clause has an entry with no name")
 		}
+		// The engine does not fold names or scope them quite as this walk
+		// does, so a name is plain ASCII and cannot be one of the engine's.
+		if !cteName.MatchString(name) || systemName(name) {
+			return pushed, reject("%q is not allowed as the name of a WITH clause: use ASCII letters, digits and _, not starting with duckdb_, pg_, sqlite_ or pragma_", name)
+		}
+		name = strings.ToLower(name)
 		if err := w.checkNode(em); err != nil {
 			return pushed, err
 		}
@@ -341,7 +358,7 @@ func (w *walker) checkNode(t map[string]any) error {
 		if err := checkPath(t, name, "table"); err != nil {
 			return err
 		}
-		if !slices.Contains(tableNames, name) && w.scope[name] == 0 {
+		if systemName(name) || !slices.Contains(tableNames, name) && w.scope[name] == 0 {
 			return reject("table %q is not allowed: a query may read %s", name, strings.Join(tableNames, ", "))
 		}
 	case "TABLE_FUNCTION":

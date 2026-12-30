@@ -45,6 +45,7 @@ Refused:
 - every table that is not one of the four, any qualified table (`memory.main.nodes`, `information_schema.tables`) and a file name used as a table (`'/etc/passwd'`);
 - every table function but the macros and `unnest`: `read_csv`, `read_parquet`, `read_json`, `read_text`, `glob`, `query`, `range`, `duckdb_settings`, `parquet_metadata` and the rest;
 - every function not on the list, including those that read the file system, the environment or the settings (`getenv`, `current_setting`, `read_text`), the clock and randomness (`now`, `random`, `uuid`), the higher-order list functions that take lambdas, and any function with a schema or catalog in front of its name;
+- a CTE name that is not ASCII letters, digits and `_`, or that starts with `duckdb_`, `pg_`, `sqlite_` or `pragma_` (the engine's own names);
 - lambdas, parameters (`$1`, `?`), and sampling (`USING SAMPLE`): an answer must be the same each time.
 
 A refusal is an error that says what was refused and why. The checker is `internal/query/dialect.go`; the corpus of allowed and refused queries is `internal/query/testdata/corpus.txt`, and a fuzz target runs it against mutated parse trees.
@@ -65,6 +66,8 @@ Below the checker, the session is locked, so a query that got past it would stil
 - a long-lived session (the [MCP server](mcp.md)) loads the tables into a private database file, attaches it read-only, and deletes the file, so the engine itself refuses every write to the data and the catalog. A one-shot `query` copies the snapshot into memory tables, which opens faster.
 
 The tests prove the lock without the checker in front of it: `COPY`, `EXPORT DATABASE`, `read_csv`, `glob`, `INSTALL`, `LOAD`, `ATTACH`, `SET` and `RESET` after the lock all fail, and the snapshot folder is byte-for-byte the same afterwards.
+
+DuckDB's memory limit does not count the strings a function builds, such as nested `replace`. So on Linux, while a query runs, the process's data is also held to its size at the start plus twice the memory limit and 512 MB; a query that needs more fails with an out of memory error. Other systems have no such bound.
 
 What this does not claim: a query can still use memory and time up to the caps, a cited answer is only as true as the snapshot, and the guarantee is the engine's lock plus the checker, not a separate process. Keep DuckDB current: the engine is C++ and `govulncheck` cannot see it, so read DuckDB's security advisories when you bump the pinned version (`github.com/duckdb/duckdb-go/v2` in `go.mod`).
 
@@ -126,7 +129,7 @@ Every answer is printed with, and `--json` returns, a record that matches [`sche
 
 ## Checking an answer
 
-`arkwarden-graph verify --answer answer.json` re-runs the cited query against the cited snapshot, under the answer's caps, and compares: the snapshot id, the dialect, the hash of the query, the row count, truncation and what cut the result, ordering, the result hash and the `limits` block (the oldest source, the failed sources, the status, what is covered and the limits text, which must be what the snapshot's manifest says). The file may be the citation alone (`query --answer-out`) or the whole `--json` output. The snapshot is `--snapshot DIR`, or found by its id in `--snapshots` (default `.arkwarden-graph/snapshots`). It exits 0 if the answer is reproduced and 4 if not, listing each difference; a different engine version is a note, not a failure.
+`arkwarden-graph verify --answer answer.json` re-runs the cited query against the cited snapshot, under the answer's caps, and compares: the snapshot id, the dialect, the hash of the query, the row count, truncation and what cut the result, ordering, the result hash and the `limits` block (the oldest source, the failed sources, the status, what is covered and the limits text, which must be what the snapshot's manifest says). The file may be the citation alone (`query --answer-out`) or the whole `--json` output. Where the file holds `columns` and `rows`, they must hash to the answer's `result_hash` too. The snapshot is `--snapshot DIR`, or found by its id in `--snapshots` (default `.arkwarden-graph/snapshots`). It exits 0 if the answer is reproduced and 4 if not, listing each difference; a different engine version is a note, not a failure.
 
 For an answer from a stored query it also loads that query from this build and checks its version and hash, renders it with the answer's parameters, and requires the canonical SQL to be the answer's query. An answer that names no stored query must state no stored-query version, hash or parameters. If this build has no such stored query, or has it at another version, where the query came from is not verified: `verify` says so in a note and does not call the answer false for that alone. Not compared: the `engine` (a different one is a note) and the `caps`, which are the limits the query is re-run under, so a changed cap shows as a changed result, row count or truncation.
 
